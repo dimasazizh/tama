@@ -1,35 +1,35 @@
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class RifleItems
 {
-    internal const string BolterId = "5-Kenshi40K.mod";
-    internal const string StillpiercerId = "7-Kenshi40K.mod";
-    internal const string MeltaGunId = "11-Kenshi40K.mod";
+    internal const string BolterId = "5-TAMA.mod";
+    internal const string StillpiercerId = "7-TAMA.mod";
+    internal const string MeltaGunId = "11-TAMA.mod";
 
     public static void Register(ModDataContext data)
     {
-        var slugs = AddAmmo(data, "6-Kenshi40K.mod", "Bolter Slug Drum", "Bolter/kenshi40k-bolter-ammo.png",
+        var slugs = AddAmmo(data, "6-TAMA.mod", "Bolter Slug Drum", "Bolter/tama-bolter-ammo.png",
             "A heavy drum holding 60 large slugs.", 2, 2, 2.4f, 280);
-        var cell = AddAmmo(data, "8-Kenshi40K.mod", "Stillpiercer Focus Cell", "Stillpiercer/kenshi40k-stillpiercer-ammo.png",
+        var cell = AddAmmo(data, "8-TAMA.mod", "Stillpiercer Focus Cell", "Stillpiercer/tama-stillpiercer-ammo.png",
             "A precision laser cell with six shots.", 1, 2, 0.45f, 140);
 
         var bolter = AddRifle(data, BolterId, "Bolter", "A semi-automatic rifle that fires heavy slugs.",
-            "Bolter/kenshi40k-bolter.mesh", "Bolter/kenshi40k-bolter-icon.png", slugs.StringId, 60, 7f, 2100);
+            "Bolter/tama-bolter.mesh", "Bolter/tama-bolter-icon.png", slugs.StringId, 60, 7f, 2100);
         SetBallistics(bolter, (24f, 38f), (36f, 55f), (500, 680), (480f, 620f), (6f, 3.5f), 85);
         SetReload(bolter, 1.2f, 3.2f);
 
         var stillpiercer = AddRifle(data, StillpiercerId, "Stillpiercer", "A long-range precision laser rifle.",
-            "Stillpiercer/kenshi40k-stillpiercer.mesh", "Stillpiercer/kenshi40k-stillpiercer-icon.png", cell.StringId, 6, 6f, 2600);
+            "Stillpiercer/tama-stillpiercer.mesh", "Stillpiercer/tama-stillpiercer-icon.png", cell.StringId, 6, 6f, 2600);
         SetBallistics(stillpiercer, (27f, 42f), (39f, 60f), (900, 1300), (900f, 1150f), (3f, 1.4f), 80);
         SetReload(stillpiercer, 1.6f, 4.2f);
 
-        var fuel = AddAmmo(data, "12-Kenshi40K.mod", "Melta Fuel Canister", "MeltaGun/kenshi40k-meltagun-fuel.png",
+        var fuel = AddAmmo(data, "12-TAMA.mod", "Melta Fuel Canister", "MeltaGun/tama-meltagun-fuel.png",
             "A fuel canister for eight short Melta Gun bursts.", 2, 2, 2f, 200);
         var melta = AddRifle(data, MeltaGunId, "Melta Gun", "A close-range weapon that fires a cone of searing heat.",
-            "MeltaGun/kenshi40k-meltagun.mesh", "MeltaGun/kenshi40k-meltagun-icon.png", fuel.StringId, 8, 7.5f, 2300);
+            "MeltaGun/tama-meltagun.mesh", "MeltaGun/tama-meltagun-icon.png", fuel.StringId, 8, 7.5f, 2300);
         SetBallistics(melta, (10f, 15f), (14f, 21f), (125, 165), (270f, 335f), (3f, 1.6f), 65);
         SetReload(melta, 1.75f, 4f);
     }

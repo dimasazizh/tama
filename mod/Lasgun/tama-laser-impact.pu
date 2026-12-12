@@ -1,11 +1,11 @@
-system Kenshi40K_BolterImpact
+system TAMA_LaserImpact
 {
     technique
     {
-        visual_particle_quota 1
-        material Kenshi40K/BolterMuzzleFlash2
-        default_particle_width 4.8
-        default_particle_height 4.8
+        visual_particle_quota 2
+        material TAMA/LasgunMuzzleFlash2
+        default_particle_width 3.6
+        default_particle_height 3.6
         renderer Billboard
         {
             billboard_type point
@@ -14,16 +14,16 @@ system Kenshi40K_BolterImpact
         {
             force_emission true
             emission_rate 1
-            time_to_live 0.10
+            time_to_live 0.08
             velocity 0
         }
     }
     technique
     {
-        visual_particle_quota 14
-        material Kenshi40K/BolterMuzzleFlash3
-        default_particle_width 1.05
-        default_particle_height 1.05
+        visual_particle_quota 9
+        material TAMA/LasgunMuzzleFlash3
+        default_particle_width 0.85
+        default_particle_height 0.85
         renderer Billboard
         {
             billboard_type point
@@ -31,14 +31,14 @@ system Kenshi40K_BolterImpact
         emitter Point
         {
             force_emission true
-            emission_rate 14
+            emission_rate 9
             direction 0 1 0
-            angle 70
-            time_to_live 0.24
+            angle 62
+            time_to_live 0.16
             velocity dyn_random
             {
-                min 24
-                max 53
+                min 18
+                max 40
             }
         }
     }

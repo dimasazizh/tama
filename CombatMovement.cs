@@ -11,7 +11,7 @@ using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal sealed class CombatMovement : ITickSystem, IStateHashed
 {

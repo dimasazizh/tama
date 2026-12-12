@@ -1,4 +1,4 @@
-material Kenshi40K/StillpiercerMuzzleFlash1
+material TAMA/StillpiercerMuzzleFlash1
 {
     technique
     {
@@ -9,14 +9,14 @@ material Kenshi40K/StillpiercerMuzzleFlash1
             depth_write off
             texture_unit
             {
-                texture kenshi40k-stillpiercer-muzzle-1.png
+                texture tama-stillpiercer-muzzle-1.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/StillpiercerMuzzleFlash2
+material TAMA/StillpiercerMuzzleFlash2
 {
     technique
     {
@@ -27,14 +27,14 @@ material Kenshi40K/StillpiercerMuzzleFlash2
             depth_write off
             texture_unit
             {
-                texture kenshi40k-stillpiercer-muzzle-2.png
+                texture tama-stillpiercer-muzzle-2.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/StillpiercerMuzzleFlash3
+material TAMA/StillpiercerMuzzleFlash3
 {
     technique
     {
@@ -45,7 +45,7 @@ material Kenshi40K/StillpiercerMuzzleFlash3
             depth_write off
             texture_unit
             {
-                texture kenshi40k-stillpiercer-muzzle-3.png
+                texture tama-stillpiercer-muzzle-3.png
                 tex_address_mode clamp
             }
         }

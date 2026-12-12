@@ -7,7 +7,7 @@ using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Movement;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 public sealed partial class LasgunMod
 {

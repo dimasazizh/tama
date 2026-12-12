@@ -10,12 +10,12 @@ using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 public sealed partial class LasgunMod : IMod, IModDataPhase
 {
     private const float ShotsPerSecond = 3f;
-    private const string MuzzleFlash = "Kenshi40K_LasgunMuzzleFlash";
+    private const string MuzzleFlash = "TAMA_LasgunMuzzleFlash";
     // Measured from the packaged mesh in the crossbow hand attachment's local coordinates.
     private static readonly Vector3 MuzzleOffset = new(-1.75f, 8.2f, 0f);
     private static readonly ConcurrentQueue<VisualShot> PendingShots = new();
@@ -70,11 +70,11 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         Seconds = 0.75f,
         Colour = new Vector4(4f, 1.9f, 1.5f, 1f),
         EndColour = new Vector4(3.2f, 0.72f, 0.50f, 0f),
-        Material = "Kenshi40K/LasgunTracer"
+        Material = "TAMA/LasgunTracer"
     };
 
     private static readonly ShotStyle LasgunStyle = new(ShotsPerSecond, MuzzleOffset, Laser,
-        new FlashStyle(MuzzleFlash, 3, new Vector3(3.5f, 2.5f, 2f)), "Kenshi40K_LaserImpact");
+        new FlashStyle(MuzzleFlash, 3, new Vector3(3.5f, 2.5f, 2f)), "TAMA_LaserImpact");
     private static readonly ShotStyle LasgunV2Style = LasgunStyle with { Muzzle = new(-1.26f, 9.14f, 0f) };
     private static readonly ShotStyle BolterStyle = new(1.65f, new(-1.3875f, 6.7875f, 0f),
         Laser with
@@ -82,14 +82,14 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             Seconds = 0.10f,
             Colour = new Vector4(4f, 3.6f, 0.65f, 1f),
             EndColour = new Vector4(3.2f, 2.65f, 0.15f, 0f),
-            Material = "Kenshi40K/BolterTracer"
+            Material = "TAMA/BolterTracer"
         },
-        new FlashStyle("Kenshi40K_BolterMuzzleFlash", 3, new Vector3(4f, 3.2f, 1.5f)), "Kenshi40K_BolterImpact");
+        new FlashStyle("TAMA_BolterMuzzleFlash", 3, new Vector3(4f, 3.2f, 1.5f)), "TAMA_BolterImpact");
     private static readonly ShotStyle StillpiercerStyle = new(0.65f, new(-0.96f, 12.15f, 0f),
         Laser with { Seconds = 0.6f },
-        new FlashStyle("Kenshi40K_StillpiercerMuzzleFlash", 3, new Vector3(1.7f, 3.4f, 4f)), "Kenshi40K_LaserImpact");
+        new FlashStyle("TAMA_StillpiercerMuzzleFlash", 3, new Vector3(1.7f, 3.4f, 4f)), "TAMA_LaserImpact");
     private static readonly ShotStyle MeltaStyle = new(0.85f, new(-1.632f, 8.0f, 0f), null,
-        new FlashStyle("Kenshi40K_MeltaBurst", 1, new Vector3(3.5f, 2.6f, 1.45f)));
+        new FlashStyle("TAMA_MeltaBurst", 1, new Vector3(3.5f, 2.6f, 1.45f)));
 
     private static ShotStyle? StyleFor(string? id) => id switch
     {

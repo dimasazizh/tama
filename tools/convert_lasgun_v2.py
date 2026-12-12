@@ -10,7 +10,7 @@ from convert_rifles import geometry
 
 SOURCE = ROOT / "references" / "lasgun-v2"
 OUTPUT = ROOT / "mod" / "LasgunV2"
-MATERIAL = "Kenshi40K/LasgunV2"
+MATERIAL = "TAMA/LasgunV2"
 GRIP = (-0.78, -0.12)
 MODEL_SCALE = 2.37
 
@@ -97,9 +97,9 @@ def convert():
 
     vertices, indices = geometry(positions, normals, uvs, faces, GRIP, MODEL_SCALE, 1)
     OUTPUT.mkdir(exist_ok=True)
-    write_mesh_parts(OUTPUT / "kenshi40k-lasgun-v2.mesh", [(MATERIAL, vertices, indices)])
+    write_mesh_parts(OUTPUT / "tama-lasgun-v2.mesh", [(MATERIAL, vertices, indices)])
     write_texture(SOURCE / "textures" / "TT2_Material.002_BaseColor.png",
-                  OUTPUT / "kenshi40k-lasgun-v2.dds", 1024)
+                  OUTPUT / "tama-lasgun-v2.dds", 1024)
 
 
 if __name__ == "__main__":

@@ -2,11 +2,11 @@ using HarmonyLib;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class WeaponIcons
 {
-    private const string RecordSuffix = "-Kenshi40K.mod";
+    private const string RecordSuffix = "-TAMA.mod";
     private static string modFolder = "";
 
     public static void Install(ModContext context)

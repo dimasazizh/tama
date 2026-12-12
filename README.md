@@ -24,14 +24,14 @@ The Melta Gun fires seven heat pulses per trigger pull, with one straight ahead 
 
 ## Build and install
 
-When upgrading from Kenshi40K, disable the old `Kenshi40K.mod` entry and enable `TAMA.mod` in Meitou Launcher. TAMA uses the same Meitou mod ID and item IDs.
+Enable `TAMA.mod` in Meitou Launcher. This release uses new item IDs. Existing saves may need replacement weapons and ammunition from the debug catalog.
 
 To build on GitHub, open **Actions → Build TAMA → Run workflow**. Leave the version blank to use `mod/meitou.json`, or enter a three-part version for the package. Download `TAMA-<version>.zip` from the run's **Artifacts** section and extract its `TAMA` folder into Kenshi's `mods` folder.
 
 ### Local build
 
 1. With the .NET 11 SDK, run `dotnet build -c Release`. The project uses the MeitouClient 0.27.0 reference package.
-2. Create a folder named `TAMA` inside Kenshi's `mods` folder. Copy `Kenshi40K.dll` and the contents of the repository's `mod` folder into it, preserving each weapon's asset folder. The FCS data file lets the launcher recognize the code mod, which registers the items at startup.
+2. Create a folder named `TAMA` inside Kenshi's `mods` folder. Copy `TAMA.dll` and the contents of the repository's `mod` folder into it, preserving each weapon's asset folder. The FCS data file lets the launcher recognize the code mod, which registers the items at startup.
 3. Enable TAMA in Meitou Launcher and launch MeitouClient 0.27.0.
 
 For a smoke test, equip a stock crossbow and its normal bolts, enable Ranged, and attack a target at medium range at normal game speed. Check the cadence with a clear line of fire and verify that running out of bolts stops fire. Compare the effective Crossbows skill with and without gear that penalizes it.

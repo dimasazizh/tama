@@ -1,4 +1,4 @@
-material Kenshi40K/BolterTracer
+material TAMA/BolterTracer
 {
     technique
     {
@@ -10,7 +10,7 @@ material Kenshi40K/BolterTracer
             cull_hardware none
             texture_unit
             {
-                texture kenshi40k-bolter-tracer.png
+                texture tama-bolter-tracer.png
                 tex_address_mode clamp
             }
         }

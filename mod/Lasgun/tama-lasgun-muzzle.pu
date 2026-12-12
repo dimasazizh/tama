@@ -1,11 +1,11 @@
-system Kenshi40K_StillpiercerMuzzleFlash1
+system TAMA_LasgunMuzzleFlash1
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/StillpiercerMuzzleFlash1
-        default_particle_width 4.5
-        default_particle_height 4.5
+        material TAMA/LasgunMuzzleFlash
+        default_particle_width 5.0
+        default_particle_height 5.0
         renderer Billboard
         {
             billboard_type point
@@ -14,20 +14,20 @@ system Kenshi40K_StillpiercerMuzzleFlash1
         {
             force_emission true
             emission_rate 1
-            time_to_live 0.07
+            time_to_live 0.09
             velocity 0
         }
     }
 }
 
-system Kenshi40K_StillpiercerMuzzleFlash2
+system TAMA_LasgunMuzzleFlash2
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/StillpiercerMuzzleFlash2
-        default_particle_width 5.2
-        default_particle_height 4.5
+        material TAMA/LasgunMuzzleFlash2
+        default_particle_width 5.6
+        default_particle_height 4.4
         renderer Billboard
         {
             billboard_type point
@@ -36,20 +36,20 @@ system Kenshi40K_StillpiercerMuzzleFlash2
         {
             force_emission true
             emission_rate 1
-            time_to_live 0.08
+            time_to_live 0.075
             velocity 0
         }
     }
 }
 
-system Kenshi40K_StillpiercerMuzzleFlash3
+system TAMA_LasgunMuzzleFlash3
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/StillpiercerMuzzleFlash3
-        default_particle_width 4.7
-        default_particle_height 5.5
+        material TAMA/LasgunMuzzleFlash3
+        default_particle_width 4.6
+        default_particle_height 5.8
         renderer Billboard
         {
             billboard_type point
@@ -58,7 +58,7 @@ system Kenshi40K_StillpiercerMuzzleFlash3
         {
             force_emission true
             emission_rate 1
-            time_to_live 0.1
+            time_to_live 0.105
             velocity 0
         }
     }

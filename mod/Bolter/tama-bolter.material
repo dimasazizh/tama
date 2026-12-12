@@ -1,4 +1,4 @@
-material Kenshi40K/Bolter/dark
+material TAMA/Bolter/dark
 {
     technique
     {
@@ -6,13 +6,13 @@ material Kenshi40K/Bolter/dark
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-bolter-dark.dds
+                texture tama-bolter-dark.dds
             }
         }
     }
 }
 
-material Kenshi40K/Bolter/gold
+material TAMA/Bolter/gold
 {
     technique
     {
@@ -20,13 +20,13 @@ material Kenshi40K/Bolter/gold
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-bolter-gold.dds
+                texture tama-bolter-gold.dds
             }
         }
     }
 }
 
-material Kenshi40K/Bolter/steel
+material TAMA/Bolter/steel
 {
     technique
     {
@@ -34,7 +34,7 @@ material Kenshi40K/Bolter/steel
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-bolter-steel.dds
+                texture tama-bolter-steel.dds
             }
         }
     }

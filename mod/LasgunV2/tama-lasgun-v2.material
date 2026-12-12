@@ -1,4 +1,4 @@
-material Kenshi40K/LasgunV2
+material TAMA/LasgunV2
 {
     technique
     {
@@ -6,7 +6,7 @@ material Kenshi40K/LasgunV2
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-lasgun-v2.dds
+                texture tama-lasgun-v2.dds
             }
         }
     }

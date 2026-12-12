@@ -1,4 +1,4 @@
-material Kenshi40K/MeltaGun
+material TAMA/MeltaGun
 {
     technique
     {
@@ -6,13 +6,13 @@ material Kenshi40K/MeltaGun
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-meltagun.dds
+                texture tama-meltagun.dds
             }
         }
     }
 }
 
-material Kenshi40K/MeltaFlame
+material TAMA/MeltaFlame
 {
     technique
     {
@@ -23,7 +23,7 @@ material Kenshi40K/MeltaFlame
             depth_write off
             texture_unit
             {
-                texture kenshi40k-meltagun-flame.png
+                texture tama-meltagun-flame.png
                 tex_address_mode clamp
             }
         }

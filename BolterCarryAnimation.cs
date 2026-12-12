@@ -10,26 +10,30 @@ using Meitou.Simulation.Combat;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class BolterCarryAnimation
 {
-    private const string AnimationId = "13-Kenshi40K.mod";
-    private const string FileId = "14-Kenshi40K.mod";
-    private const string Skeleton = "Bolter/kenshi40k-bolter-carry-female.skeleton";
-    internal const string ClipName = "kenshi40k_bolter_lowready_female";
+    private const string AnimationId = "13-TAMA.mod";
+    private const string FileId = "14-TAMA.mod";
+    private const string Skeleton = "Bolter/tama-bolter-carry-female.skeleton";
+    internal const string ClipName = "tama_bolter_lowready_female";
     internal static bool IsAimClip(string name) => name is "aimshoot" or "tama_aim_moving";
     private const string StandingLegsClip = "tama_aim_legs_idle";
-    private const string StandingLegsId = "27-Kenshi40K.mod";
-    private const string CombatLayersFileId = "26-Kenshi40K.mod";
-    private const string CombatAimId = "25-Kenshi40K.mod";
-    private const string CombatCarryId = "24-Kenshi40K.mod";
-    internal const string CombatCarryClip = "k40k_stand_idle_loop";
+    private const string StandingLegsId = "27-TAMA.mod";
+    private const string CombatLayersFileId = "26-TAMA.mod";
+    internal const string DodgeGripClip = "tama_dodge_grip";
+    private const string DodgeGripId = "52-TAMA.mod";
+    private sealed record DodgeLayer(int Technique);
+    private static readonly ConditionalWeakTable<CharacterCold, DodgeLayer> Dodges = new();
+    private const string CombatAimId = "25-TAMA.mod";
+    private const string CombatCarryId = "24-TAMA.mod";
+    internal const string CombatCarryClip = "tama_stand_idle_loop";
     private const double CombatCarrySeconds = 299.0 / 30.0;
     internal static bool IsCarryClip(string name) => name is ClipName or CombatCarryClip;
     private const double LoopSeconds = 74.0 / 30.0;
     private const string FemaleCombatSkeleton = "Bolter/tama-combat-female.skeleton";
-    private const string MaleFixedRifleSkeleton = "Bolter/kenshi40k-fixed-rifle-male.skeleton";
+    private const string MaleFixedRifleSkeleton = "Bolter/tama-fixed-rifle-male.skeleton";
     private static readonly string[] Directions = ["f", "fr", "rr", "br", "b", "bl", "ll", "fl"];
     private static readonly string[][] CombatClips = new[] { "run", "walk", "crouch", "sprint" }
         .Select(mode => Directions.Select(direction => $"tama_{mode}_loop_{direction}").ToArray()).ToArray();
@@ -53,10 +57,10 @@ internal static class BolterCarryAnimation
         bool hasCombatGaits = RegisterCombatGaits(data);
         if (!File.Exists(Path.Combine(data.Folder, Skeleton))) return;
 
-        var file = data.Add(FileId, FcsRecordType.AnimationFile, "Kenshi40K Bolter Carry");
+        var file = data.Add(FileId, FcsRecordType.AnimationFile, "TAMA Bolter Carry");
         file.Filenames["female animation"] = Skeleton;
 
-        var animation = data.Add(AnimationId, FcsRecordType.Animation, "Kenshi40K Bolter Low Ready");
+        var animation = data.Add(AnimationId, FcsRecordType.Animation, "TAMA Bolter Low Ready");
         animation.Ints["category"] = AnimationLibrary.RangedCategory;
         animation.Strings["layer"] = "upper";
         animation.Strings["anim name"] = ClipName;
@@ -87,7 +91,7 @@ internal static class BolterCarryAnimation
         var layers = data.Add(CombatLayersFileId, FcsRecordType.AnimationFile, "TAMA rifle combat layers");
         layers.Filenames["male animation"] = MaleFixedRifleSkeleton;
         layers.Filenames["female animation"] = FemaleCombatSkeleton;
-        var carry = data.Add(CombatCarryId, FcsRecordType.Animation, "Kenshi40K Bolter Combat Low Ready");
+        var carry = data.Add(CombatCarryId, FcsRecordType.Animation, "TAMA Bolter Combat Low Ready");
         carry.Ints["category"] = AnimationLibrary.RangedCategory;
         // The run keeps its full torso weight; the carry clip overrides only the arms and props.
         carry.Strings["layer"] = "overlay";
@@ -95,6 +99,7 @@ internal static class BolterCarryAnimation
         carry.Bools["loop"] = true;
         carry.Bools["override L arm"] = true;
         carry.Bools["override R arm"] = true;
+        RegisterAim(data, DodgeGripId, DodgeGripClip, "overlay");
         RegisterAim(data, CombatAimId, "tama_aim_moving", "upper");
         var idle = data.Add(StandingLegsId, FcsRecordType.Animation, StandingLegsClip);
         idle.Ints["category"] = AnimationLibrary.RangedCategory;
@@ -106,7 +111,7 @@ internal static class BolterCarryAnimation
             if (mode == 3 && i is not (0 or 1 or 7)) continue;
             string clip = CombatClips[mode][i];
             int number = mode == 0 ? 16 + i : 28 + (mode - 1) * Directions.Length + i;
-            var animation = data.Add($"{number}-Kenshi40K.mod", FcsRecordType.Animation, clip);
+            var animation = data.Add($"{number}-TAMA.mod", FcsRecordType.Animation, clip);
             animation.Ints["category"] = AnimationLibrary.RangedCategory;
             animation.Strings["layer"] = "lower";
             animation.Strings["anim name"] = clip;
@@ -210,6 +215,16 @@ internal static class BolterCarryAnimation
     {
         if (!cold.Carrying.IsNone) return true;
 
+        if (Dodges.TryGetValue(cold, out var dodge) && wanted.Count > 0 && wanted[^1].Index == dodge.Technique)
+        {
+            int grip = __instance.Library.IndexOfRecord(DodgeGripId);
+            if (grip >= 0 && (__instance.Rigs is null || cold.Appearance is { } look && __instance.Rigs.Plays(look, DodgeGripClip)))
+            {
+                wanted.Add((grip, 1f));
+                return false;
+            }
+        }
+
         // AddArmOverlay runs after the technique is appended and can override its hands with a pain hold.
         foreach (var (index, weight) in wanted)
             if (weight > 0 && __instance.Library.Definitions[index].Id is (CombatAimId or CombatCarryId)) return false;
@@ -224,6 +239,7 @@ internal static class BolterCarryAnimation
     private static void ChooseCarry(AnimationSystem __instance, World world, CharacterId id,
         CharacterCold cold, float tickSeconds, ref CombatView __result)
     {
+        Dodges.Remove(cold);
         var table = world.Characters;
         ref readonly var hot = ref table.Next[id.Slot];
         var combat = world.SystemOf<CombatSystem>();
@@ -240,7 +256,15 @@ internal static class BolterCarryAnimation
             if (combat.Playing(id, world.Tick) is { Technique.IsDodge: true })
             {
                 CombatGaits.Remove(cold);
-                LasgunMod.ClearRifleAim(id);
+                var state = combat.StateOf(id);
+                var target = new CharacterId(state.TargetSlot, state.TargetGeneration);
+                if (state.Ranged && IsAttackingWithRifle(cold, hot) && __result.Technique >= 0 &&
+                    table.TryResolveNext(target, out int slot))
+                {
+                    Dodges.Add(cold, new DodgeLayer(__result.Technique));
+                    LasgunMod.SetRifleAim(world, id, slot, cold);
+                }
+                else LasgunMod.ClearRifleAim(id);
                 return;
             }
         }

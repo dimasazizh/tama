@@ -38,8 +38,8 @@ jobs:
             throw 'Enter a three-part mod version such as 0.3.0.'
           }
 
-          $output = Join-Path $env:RUNNER_TEMP 'kenshi40k-build'
-          dotnet build 'Kenshi40K.csproj' --configuration Release --output $output --nologo "-p:Version=$version"
+          $output = Join-Path $env:RUNNER_TEMP 'tama-build'
+          dotnet build 'TAMA.csproj' --configuration Release --output $output --nologo "-p:Version=$version"
           if ($LASTEXITCODE -ne 0) { throw 'TAMA compilation failed.' }
 
           $stage = Join-Path $env:RUNNER_TEMP 'tama-package/TAMA'
@@ -51,34 +51,34 @@ jobs:
             'Bolter/BoltgunFire01.wav', 'Bolter/BoltgunFire02.wav',
             'Stillpiercer/StillpiercerFire01.wav', 'Stillpiercer/StillpiercerFire02.wav',
             'MeltaGun/MeltaFire02.wav',
-            'Lasgun/kenshi40k-lasgun.mesh', 'Lasgun/kenshi40k-lasgun.material', 'Lasgun/kenshi40k-lasgun.dds',
-            'Lasgun/kenshi40k-lasgun-icon.png', 'Lasgun/kenshi40k-power-cell.png', 'Lasgun/kenshi40k-overcharge-cell.png',
-            'Lasgun/kenshi40k-lasgun-tracer.png',
-            'Lasgun/kenshi40k-lasgun-muzzle.pu', 'Lasgun/kenshi40k-lasgun-muzzle.png',
-            'Lasgun/kenshi40k-lasgun-muzzle-2.png', 'Lasgun/kenshi40k-lasgun-muzzle-3.png',
-            'Lasgun/kenshi40k-laser-impact.pu',
-            'LasgunV2/kenshi40k-lasgun-v2.mesh', 'LasgunV2/kenshi40k-lasgun-v2.material',
-            'LasgunV2/kenshi40k-lasgun-v2.dds', 'LasgunV2/kenshi40k-lasgun-v2-icon.png',
-            'Bolter/kenshi40k-bolter.mesh', 'Bolter/kenshi40k-bolter.material', 'Bolter/kenshi40k-bolter-ammo.png',
-            'Bolter/kenshi40k-bolter-icon.png',
-            'Bolter/kenshi40k-bolter-carry-female.skeleton', 'Bolter/tama-combat-female.skeleton',
-            'Bolter/kenshi40k-fixed-rifle-male.skeleton', 'Bolter/kenshi40k-fixed-rifle-index.tsv',
-            'Bolter/kenshi40k-bolter-tracer.material', 'Bolter/kenshi40k-bolter-tracer.png',
-            'Bolter/kenshi40k-bolter-impact.pu',
-            'Bolter/kenshi40k-bolter-dark.dds', 'Bolter/kenshi40k-bolter-gold.dds', 'Bolter/kenshi40k-bolter-steel.dds',
-            'Bolter/kenshi40k-bolter-muzzle.pu', 'Bolter/kenshi40k-bolter-muzzle.material',
-            'Bolter/kenshi40k-bolter-muzzle-1.png', 'Bolter/kenshi40k-bolter-muzzle-2.png',
-            'Bolter/kenshi40k-bolter-muzzle-3.png',
-            'Stillpiercer/kenshi40k-stillpiercer.mesh', 'Stillpiercer/kenshi40k-stillpiercer.material',
-            'Stillpiercer/kenshi40k-stillpiercer.dds', 'Stillpiercer/kenshi40k-stillpiercer-ammo.png',
-            'Stillpiercer/kenshi40k-stillpiercer-icon.png',
-            'Stillpiercer/kenshi40k-stillpiercer-muzzle.pu', 'Stillpiercer/kenshi40k-stillpiercer-muzzle.material',
-            'Stillpiercer/kenshi40k-stillpiercer-muzzle-1.png', 'Stillpiercer/kenshi40k-stillpiercer-muzzle-2.png',
-            'Stillpiercer/kenshi40k-stillpiercer-muzzle-3.png',
-            'MeltaGun/kenshi40k-meltagun.mesh', 'MeltaGun/kenshi40k-meltagun.material',
-            'MeltaGun/kenshi40k-meltagun.dds', 'MeltaGun/kenshi40k-meltagun.pu',
-            'MeltaGun/kenshi40k-meltagun-flame.png', 'MeltaGun/kenshi40k-meltagun-fuel.png',
-            'MeltaGun/kenshi40k-meltagun-icon.png', 'MeltaGun/kenshi40k-meltagun-shot.wav'
+            'Lasgun/tama-lasgun.mesh', 'Lasgun/tama-lasgun.material', 'Lasgun/tama-lasgun.dds',
+            'Lasgun/tama-lasgun-icon.png', 'Lasgun/tama-power-cell.png', 'Lasgun/tama-overcharge-cell.png',
+            'Lasgun/tama-lasgun-tracer.png',
+            'Lasgun/tama-lasgun-muzzle.pu', 'Lasgun/tama-lasgun-muzzle.png',
+            'Lasgun/tama-lasgun-muzzle-2.png', 'Lasgun/tama-lasgun-muzzle-3.png',
+            'Lasgun/tama-laser-impact.pu',
+            'LasgunV2/tama-lasgun-v2.mesh', 'LasgunV2/tama-lasgun-v2.material',
+            'LasgunV2/tama-lasgun-v2.dds', 'LasgunV2/tama-lasgun-v2-icon.png',
+            'Bolter/tama-bolter.mesh', 'Bolter/tama-bolter.material', 'Bolter/tama-bolter-ammo.png',
+            'Bolter/tama-bolter-icon.png',
+            'Bolter/tama-bolter-carry-female.skeleton', 'Bolter/tama-combat-female.skeleton',
+            'Bolter/tama-fixed-rifle-male.skeleton', 'Bolter/tama-fixed-rifle-index.tsv',
+            'Bolter/tama-bolter-tracer.material', 'Bolter/tama-bolter-tracer.png',
+            'Bolter/tama-bolter-impact.pu',
+            'Bolter/tama-bolter-dark.dds', 'Bolter/tama-bolter-gold.dds', 'Bolter/tama-bolter-steel.dds',
+            'Bolter/tama-bolter-muzzle.pu', 'Bolter/tama-bolter-muzzle.material',
+            'Bolter/tama-bolter-muzzle-1.png', 'Bolter/tama-bolter-muzzle-2.png',
+            'Bolter/tama-bolter-muzzle-3.png',
+            'Stillpiercer/tama-stillpiercer.mesh', 'Stillpiercer/tama-stillpiercer.material',
+            'Stillpiercer/tama-stillpiercer.dds', 'Stillpiercer/tama-stillpiercer-ammo.png',
+            'Stillpiercer/tama-stillpiercer-icon.png',
+            'Stillpiercer/tama-stillpiercer-muzzle.pu', 'Stillpiercer/tama-stillpiercer-muzzle.material',
+            'Stillpiercer/tama-stillpiercer-muzzle-1.png', 'Stillpiercer/tama-stillpiercer-muzzle-2.png',
+            'Stillpiercer/tama-stillpiercer-muzzle-3.png',
+            'MeltaGun/tama-meltagun.mesh', 'MeltaGun/tama-meltagun.material',
+            'MeltaGun/tama-meltagun.dds', 'MeltaGun/tama-meltagun.pu',
+            'MeltaGun/tama-meltagun-flame.png', 'MeltaGun/tama-meltagun-fuel.png',
+            'MeltaGun/tama-meltagun-icon.png', 'MeltaGun/tama-meltagun-shot.wav'
           )
           foreach ($file in $files) {
             $destination = Join-Path $stage $file

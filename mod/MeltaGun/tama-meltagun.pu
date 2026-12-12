@@ -1,9 +1,9 @@
-system Kenshi40K_MeltaBurst
+system TAMA_MeltaBurst
 {
     technique
     {
         visual_particle_quota 20
-        material Kenshi40K/MeltaFlame
+        material TAMA/MeltaFlame
         default_particle_width 20
         default_particle_height 20
         renderer Billboard

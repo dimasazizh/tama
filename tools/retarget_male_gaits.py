@@ -6,8 +6,8 @@ import struct
 
 BOLTER = Path(__file__).resolve().parents[1] / "mod/Bolter"
 DIRECTIONS = ("f", "fr", "rr", "br", "b", "bl", "ll", "fl")
-CLIPS = {f"k40k_{mode}_loop_{d}" for mode in ("run", "walk", "crouch") for d in DIRECTIONS}
-CLIPS.update("k40k_sprint_loop_" + d for d in ("f", "fr", "fl"))
+CLIPS = {f"tama_{mode}_loop_{d}" for mode in ("run", "walk", "crouch") for d in DIRECTIONS}
+CLIPS.update("tama_sprint_loop_" + d for d in ("f", "fr", "fl"))
 LEG_BONES = {"Thigh", "Calf", "Foot", "Toe0"}
 
 
@@ -72,9 +72,9 @@ def read_rig(path, wanted):
 
 
 def transfer(stock_path, output_name):
-    carry = "k40k_stand_idle_loop"
+    carry = "tama_stand_idle_loop"
     wanted = CLIPS | {carry}
-    _, source_names, source_bind, clips = read_rig(BOLTER / "kenshi40k-fixed-rifle-female.skeleton", wanted)
+    _, source_names, source_bind, clips = read_rig(BOLTER / "tama-fixed-rifle-female.skeleton", wanted)
     result, names, bind, stock = read_rig(stock_path, {"aimshoot"})
     prop_parent_basis = quat_mul(inverse(bind["Bip01 R Hand"]), source_bind["Bip01 R Hand"])
     handles = {name: h for h, name in names.items()}
@@ -113,19 +113,25 @@ def transfer(stock_path, output_name):
                     struct.pack_into("<3f", output, key_offset + 26, *moved[:3])
                 key_offset += len(key)
             tracks.extend(output)
-        result.extend(chunk(0x4000, (name if name == carry else name.replace("k40k_", "tama_")).encode() + b"\n" + clip[offset-4:offset] + tracks))
+        result.extend(chunk(0x4000, name.encode() + b"\n" + clip[offset-4:offset] + tracks))
 
     aim = stock["aimshoot"]
     offset = aim.index(b"\n", 6) + 5
     upper = bytearray()
     standing_legs = bytearray()
+    dodge_grip = bytearray()
+    aim_time = struct.unpack_from("<f", aim, offset - 4)[0] / 2
     for _, track in chunks(aim, offset):
         bone = names[struct.unpack_from("<H", track, 6)[0]]
+        if bone.split()[-1] in {"Clavicle", "UpperArm", "Forearm", "Hand", "Prop2"}:
+            keys = [key for _, key in chunks(track, 8)]
+            held = min(keys, key=lambda key: abs(struct.unpack_from("<f", key, 6)[0] - aim_time))
+            dodge_grip.extend(chunk(0x4100, track[6:8] + chunk(0x4110, struct.pack("<f", 0) + held[10:])))
         if bone.split()[-1] not in LEG_BONES | {"Toe0Nub"}:
             upper.extend(track)
         else:
             standing_legs.extend(track)
-    for name, tracks in ((b"tama_aim_moving", upper), (b"tama_aim_legs_idle", standing_legs)):
+    for name, tracks in ((b"tama_aim_moving", upper), (b"tama_aim_legs_idle", standing_legs), (b"tama_dodge_grip", dodge_grip)):
         result.extend(chunk(0x4000, name + b"\n" + aim[offset-4:offset] + tracks))
     (BOLTER / output_name).write_bytes(result)
 
@@ -134,6 +140,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("male_skeleton", type=Path)
     args = parser.parse_args()
-    transfer(args.male_skeleton, "kenshi40k-fixed-rifle-male.skeleton")
+    transfer(args.male_skeleton, "tama-fixed-rifle-male.skeleton")
     female = args.male_skeleton.parents[1] / "female_skeleton/female_skeleton.skeleton"
     transfer(female, "tama-combat-female.skeleton")

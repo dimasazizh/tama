@@ -1,4 +1,4 @@
-material Kenshi40K/BolterMuzzleFlash1
+material TAMA/BolterMuzzleFlash1
 {
     technique
     {
@@ -9,14 +9,14 @@ material Kenshi40K/BolterMuzzleFlash1
             depth_write off
             texture_unit
             {
-                texture kenshi40k-bolter-muzzle-1.png
+                texture tama-bolter-muzzle-1.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/BolterMuzzleFlash2
+material TAMA/BolterMuzzleFlash2
 {
     technique
     {
@@ -27,14 +27,14 @@ material Kenshi40K/BolterMuzzleFlash2
             depth_write off
             texture_unit
             {
-                texture kenshi40k-bolter-muzzle-2.png
+                texture tama-bolter-muzzle-2.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/BolterMuzzleFlash3
+material TAMA/BolterMuzzleFlash3
 {
     technique
     {
@@ -45,7 +45,7 @@ material Kenshi40K/BolterMuzzleFlash3
             depth_write off
             texture_unit
             {
-                texture kenshi40k-bolter-muzzle-3.png
+                texture tama-bolter-muzzle-3.png
                 tex_address_mode clamp
             }
         }

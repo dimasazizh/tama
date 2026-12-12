@@ -9,7 +9,7 @@ from convert_rifles import geometry
 
 SOURCE = ROOT / "references" / "meltagun"
 OUTPUT = ROOT / "mod" / "MeltaGun"
-MATERIAL = "Kenshi40K/MeltaGun"
+MATERIAL = "TAMA/MeltaGun"
 
 
 def read_parts():
@@ -75,9 +75,9 @@ def convert():
         vertices.extend(part_vertices)
 
     OUTPUT.mkdir(exist_ok=True)
-    write_mesh_parts(OUTPUT / "kenshi40k-meltagun.mesh", [(MATERIAL, vertices, indices)])
+    write_mesh_parts(OUTPUT / "tama-meltagun.mesh", [(MATERIAL, vertices, indices)])
     write_texture(SOURCE / "textures" / "meltagun_full_meltagun_BaseColor.png",
-                  OUTPUT / "kenshi40k-meltagun.dds", 1024)
+                  OUTPUT / "tama-meltagun.dds", 1024)
 
 
 if __name__ == "__main__":

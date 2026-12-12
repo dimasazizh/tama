@@ -1,4 +1,4 @@
-material Kenshi40K/Lasgun
+material TAMA/Lasgun
 {
     technique
     {
@@ -6,13 +6,13 @@ material Kenshi40K/Lasgun
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-lasgun.dds
+                texture tama-lasgun.dds
             }
         }
     }
 }
 
-material Kenshi40K/LasgunTracer
+material TAMA/LasgunTracer
 {
     technique
     {
@@ -24,14 +24,14 @@ material Kenshi40K/LasgunTracer
             cull_hardware none
             texture_unit
             {
-                texture kenshi40k-lasgun-tracer.png
+                texture tama-lasgun-tracer.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/LasgunMuzzleFlash
+material TAMA/LasgunMuzzleFlash
 {
     technique
     {
@@ -42,14 +42,14 @@ material Kenshi40K/LasgunMuzzleFlash
             depth_write off
             texture_unit
             {
-                texture kenshi40k-lasgun-muzzle.png
+                texture tama-lasgun-muzzle.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/LasgunMuzzleFlash2
+material TAMA/LasgunMuzzleFlash2
 {
     technique
     {
@@ -60,14 +60,14 @@ material Kenshi40K/LasgunMuzzleFlash2
             depth_write off
             texture_unit
             {
-                texture kenshi40k-lasgun-muzzle-2.png
+                texture tama-lasgun-muzzle-2.png
                 tex_address_mode clamp
             }
         }
     }
 }
 
-material Kenshi40K/LasgunMuzzleFlash3
+material TAMA/LasgunMuzzleFlash3
 {
     technique
     {
@@ -78,7 +78,7 @@ material Kenshi40K/LasgunMuzzleFlash3
             depth_write off
             texture_unit
             {
-                texture kenshi40k-lasgun-muzzle-3.png
+                texture tama-lasgun-muzzle-3.png
                 tex_address_mode clamp
             }
         }

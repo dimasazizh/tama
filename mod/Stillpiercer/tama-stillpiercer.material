@@ -1,4 +1,4 @@
-material Kenshi40K/Stillpiercer
+material TAMA/Stillpiercer
 {
     technique
     {
@@ -6,7 +6,7 @@ material Kenshi40K/Stillpiercer
         {
             texture_unit diffuseMap
             {
-                texture kenshi40k-stillpiercer.dds
+                texture tama-stillpiercer.dds
             }
         }
     }

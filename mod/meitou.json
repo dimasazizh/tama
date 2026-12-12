@@ -1,8 +1,8 @@
 {
-  "id": "Kenshi40K",
+  "id": "TAMA",
   "version": "0.2.0",
   "apiVersion": 6,
   "gameVersion": ">=0.27.0 <0.28.0",
   "assemblies": ["TAMA.dll"],
-  "entry": "Kenshi40K.LasgunMod"
+  "entry": "TAMA.LasgunMod"
 }

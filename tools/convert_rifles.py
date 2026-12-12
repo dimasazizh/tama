@@ -72,13 +72,13 @@ def convert_bolter():
     parts, textures = [], {}
     for group, faces in groups.items():
         suffix, source = materials[group]
-        name = f"Kenshi40K/Bolter/{suffix}"
-        texture = f"kenshi40k-bolter-{suffix}.dds"
+        name = f"TAMA/Bolter/{suffix}"
+        texture = f"tama-bolter-{suffix}.dds"
         parts.append((name, *geometry(positions, normals, uvs, faces, (-124, -64), 0.024375, 1)))
         textures[name] = texture
         write_texture(reference / "textures" / source, output / texture, 512)
-    write_mesh_parts(output / "kenshi40k-bolter.mesh", parts)
-    write_materials(output / "kenshi40k-bolter.material", textures)
+    write_mesh_parts(output / "tama-bolter.mesh", parts)
+    write_materials(output / "tama-bolter.material", textures)
 
 
 def convert_stillpiercer():
@@ -105,11 +105,11 @@ def convert_stillpiercer():
     faces = [corners[i:i + 3] for i in range(0, len(corners), 3)]
     vertices, indices = geometry(positions, normals, uvs, faces, (2.32, -0.50), 1.8, -1)
 
-    name = "Kenshi40K/Stillpiercer"
-    texture = "kenshi40k-stillpiercer.dds"
-    write_mesh_parts(output / "kenshi40k-stillpiercer.mesh", [(name, vertices, indices)])
+    name = "TAMA/Stillpiercer"
+    texture = "tama-stillpiercer.dds"
+    write_mesh_parts(output / "tama-stillpiercer.mesh", [(name, vertices, indices)])
     write_texture(reference / "textures" / "None_albedo.jpeg", output / texture, 1024)
-    write_materials(output / "kenshi40k-stillpiercer.material", {name: texture})
+    write_materials(output / "tama-stillpiercer.material", {name: texture})
 
 
 if __name__ == "__main__":

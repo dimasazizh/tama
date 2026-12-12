@@ -7,7 +7,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class WeaponSounds
 {
@@ -19,7 +19,7 @@ internal static class WeaponSounds
         [LasgunItems.LasgunV2Id] = new("LasgunV2/LasgunV2Fire01.wav", "LasgunV2/LasgunV2Fire02.wav"),
         [RifleItems.BolterId] = new("Bolter/BoltgunFire01.wav", "Bolter/BoltgunFire02.wav"),
         [RifleItems.StillpiercerId] = new("Stillpiercer/StillpiercerFire01.wav", "Stillpiercer/StillpiercerFire02.wav"),
-        [RifleItems.MeltaGunId] = new("MeltaGun/kenshi40k-meltagun-shot.wav", "MeltaGun/MeltaFire02.wav")
+        [RifleItems.MeltaGunId] = new("MeltaGun/tama-meltagun-shot.wav", "MeltaGun/MeltaFire02.wav")
     };
     private static HashSet<string> firingPaths = new(StringComparer.OrdinalIgnoreCase);
     private static ModContext? context;

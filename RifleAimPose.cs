@@ -8,7 +8,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 public sealed partial class LasgunMod
 {
@@ -80,9 +80,15 @@ public sealed partial class LasgunMod
 
         float aimWeight = 0f;
         float carryWeight = 0f;
+        bool dodgeGrip = false;
         float fittedWeight = 0f;
         foreach (var layer in layers)
         {
+            if (layer.Def.Clip.Name == BolterCarryAnimation.DodgeGripClip && layer.Weight > 0f)
+            {
+                dodgeGrip = true;
+                aimWeight += layer.Weight;
+            }
             if (BolterCarryAnimation.IsAimClip(layer.Def.Clip.Name))
                 aimWeight += layer.Weight;
             if (BolterCarryAnimation.IsCarryClip(layer.Def.Clip.Name))
@@ -124,7 +130,7 @@ public sealed partial class LasgunMod
             var muzzle = scratch.TagTransform(rifle, Matrix4x4.CreateTranslation(aim.Muzzle)).Translation;
             var target = Vector3.Transform(aim.Point, modelFromWorld);
             float blend = Math.Clamp(aimWeight, 0f, 1f) * (1f - Math.Clamp(carryWeight, 0f, 1f));
-            if (aim.IsBolter)
+            if (aim.IsBolter || dodgeGrip)
             {
                 // Rotate both arms around the shoulder line without bending the chest.
                 if (rig.Handle("Bip01 L Clavicle") is { } leftShoulder &&

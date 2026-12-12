@@ -1,4 +1,4 @@
-"""Run with Blender in background on references/Kenshi40K Bolter Retarget.blend."""
+"""Run with Blender in background on references/TAMA Bolter Retarget.blend."""
 
 import csv
 import math
@@ -16,8 +16,8 @@ FPS = 30
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bolter_travel_pose import fit_travel_tracks
 
-TRAVEL = {'k40k_stand_idle_loop'} | {
-    'k40k_run_' + suffix for d in ('f', 'fr', 'rr', 'br', 'b', 'bl', 'll', 'fl')
+TRAVEL = {'tama_stand_idle_loop'} | {
+    'tama_run_' + suffix for d in ('f', 'fr', 'rr', 'br', 'b', 'bl', 'll', 'fl')
     for suffix in (f'loop_{d}', f'stop_{d}_lfoot', f'stop_{d}_rfoot')
 }
 
@@ -80,7 +80,7 @@ def rest_local_rotation(bone):
 
 
 def sample_reference(scene, source, target):
-    fitted = bpy.data.actions['kenshi40k_bolter_lowready_female']
+    fitted = bpy.data.actions['tama_bolter_lowready_female']
     target.animation_data.action = fitted
     frames = []
     for frame in range(1, 76):
@@ -102,7 +102,7 @@ def main():
         if obj != target:
             bpy.data.objects.remove(obj, do_unlink=True)
     target.animation_data_clear()
-    prefix, handles, rig = skeleton_parts(OUTPUT / 'kenshi40k-bolter-carry-female.skeleton')
+    prefix, handles, rig = skeleton_parts(OUTPUT / 'tama-bolter-carry-female.skeleton')
     _, _, ogre_local, ogre_world = rig
     # Blender imports the Y-up skeleton into Z-up and may realign each edit bone.
     to_ogre = Quaternion((1, 0, 0), -math.pi / 2)
@@ -133,11 +133,11 @@ def main():
         start, end = action.frame_range
         count = max(1, math.ceil(end - start))
         duration = count / FPS
-        name = 'k40k_' + path.stem.removeprefix('M_Neutral_').removesuffix('_Rifle').lower()
+        name = 'tama_' + path.stem.removeprefix('M_Neutral_').removesuffix('_Rifle').lower()
         tracks = {key: bytearray() for key in mapping}
         tracks['Bip01 Prop2'] = bytearray()
-        leg_only = name == 'k40k_walk_loop_f' or name in {
-            f'k40k_run_loop_{direction}' for direction in ('f', 'fl', 'fr', 'll', 'rr', 'bl', 'br', 'b')
+        leg_only = name == 'tama_walk_loop_f' or name in {
+            f'tama_run_loop_{direction}' for direction in ('f', 'fl', 'fr', 'll', 'rr', 'bl', 'br', 'b')
         }
         if leg_only:
             # The aiming layer supplies the pelvis, torso, arms and weapon attachment.
@@ -169,7 +169,7 @@ def main():
                                                         rotation.y, rotation.z, rotation.w, *position)))
         if name in TRAVEL and not leg_only:
             fit_travel_tracks(tracks, *rig)
-        if name == 'k40k_stand_idle_loop':
+        if name == 'tama_stand_idle_loop':
             tracks = {key: track for key, track in tracks.items()
                       if key.endswith(('Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Prop2'))}
         payload = bytearray(name.encode() + b'\n' + struct.pack('<f', duration))
@@ -181,11 +181,11 @@ def main():
             bpy.data.objects.remove(obj, do_unlink=True)
         if action.users == 0:
             bpy.data.actions.remove(action)
-    with (OUTPUT / 'kenshi40k-fixed-rifle-index.tsv').open('w', encoding='utf-8', newline='') as file:
+    with (OUTPUT / 'tama-fixed-rifle-index.tsv').open('w', encoding='utf-8', newline='') as file:
         writer = csv.writer(file, delimiter='\t')
         writer.writerow(('clip', 'source', 'seconds'))
         writer.writerows(index)
-    (OUTPUT / 'kenshi40k-fixed-rifle-female.skeleton').write_bytes(prefix)
+    (OUTPUT / 'tama-fixed-rifle-female.skeleton').write_bytes(prefix)
     print(f'Retargeted {len(index)} clips')
 
 

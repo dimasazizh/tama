@@ -7,7 +7,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Player;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class ForcedRangedMode
 {

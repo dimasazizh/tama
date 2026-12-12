@@ -16,14 +16,14 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 
 $release = Join-Path $PSScriptRoot "bin/Release/$Version"
 $mod = Join-Path $release 'TAMA'
-$project = Join-Path $PSScriptRoot 'Kenshi40K.csproj'
+$project = Join-Path $PSScriptRoot 'TAMA.csproj'
 dotnet build $project --configuration Release --output $mod --nologo "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) {
     throw "The Release build failed with exit code $LASTEXITCODE."
 }
 
 # Older builds reused this version folder and copied the authoring skeleton into it.
-$obsoleteSkeleton = Join-Path $mod 'Bolter/kenshi40k-fixed-rifle-female.skeleton'
+$obsoleteSkeleton = Join-Path $mod 'Bolter/tama-fixed-rifle-female.skeleton'
 if (Test-Path -LiteralPath $obsoleteSkeleton) { Remove-Item -LiteralPath $obsoleteSkeleton }
 $manifest.version = $Version
 [IO.File]::WriteAllText((Join-Path $mod 'meitou.json'), ($manifest | ConvertTo-Json -Depth 8),

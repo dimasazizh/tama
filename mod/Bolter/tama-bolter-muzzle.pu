@@ -1,9 +1,9 @@
-system Kenshi40K_BolterMuzzleFlash1
+system TAMA_BolterMuzzleFlash1
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/BolterMuzzleFlash1
+        material TAMA/BolterMuzzleFlash1
         default_particle_width 6.0
         default_particle_height 5.6
         renderer Billboard
@@ -20,12 +20,12 @@ system Kenshi40K_BolterMuzzleFlash1
     }
 }
 
-system Kenshi40K_BolterMuzzleFlash2
+system TAMA_BolterMuzzleFlash2
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/BolterMuzzleFlash2
+        material TAMA/BolterMuzzleFlash2
         default_particle_width 7.0
         default_particle_height 5.8
         renderer Billboard
@@ -42,12 +42,12 @@ system Kenshi40K_BolterMuzzleFlash2
     }
 }
 
-system Kenshi40K_BolterMuzzleFlash3
+system TAMA_BolterMuzzleFlash3
 {
     technique
     {
         visual_particle_quota 1
-        material Kenshi40K/BolterMuzzleFlash3
+        material TAMA/BolterMuzzleFlash3
         default_particle_width 6.4
         default_particle_height 6.8
         renderer Billboard

@@ -47,7 +47,7 @@ def convert_mesh():
             for i in range(1, len(face) - 1):
                 indices.extend((face[0], face[i], face[i + 1]))
 
-    write_mesh("kenshi40k-lasgun.mesh", "Kenshi40K/Lasgun", vertices, indices)
+    write_mesh("tama-lasgun.mesh", "TAMA/Lasgun", vertices, indices)
 
 
 def write_mesh(filename, material, vertices, indices):
@@ -84,7 +84,7 @@ def write_submesh(material, vertices, indices):
         + chunk(0x4010, pack("<H", 4)),
     )
 def convert_texture():
-    write_texture(SOURCE / "textures" / "Lasgun_Base_Color.png", OUTPUT / "kenshi40k-lasgun.dds", 1024)
+    write_texture(SOURCE / "textures" / "Lasgun_Base_Color.png", OUTPUT / "tama-lasgun.dds", 1024)
 
 
 def write_texture(source_path, output_path, size):
@@ -116,7 +116,7 @@ def draw_cell_icon(name, indicator):
     draw.rectangle((11, 16, 20, 28), fill=indicator)
     draw.line((11, 39, 20, 39), fill="#8a8571", width=2)
     draw.line((11, 44, 20, 44), fill="#8a8571", width=2)
-    image.save(OUTPUT / f"kenshi40k-{name}.png")
+    image.save(OUTPUT / f"tama-{name}.png")
 
 
 if __name__ == "__main__":

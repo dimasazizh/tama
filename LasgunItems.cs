@@ -1,18 +1,18 @@
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 
-namespace Kenshi40K;
+namespace TAMA;
 
 internal static class LasgunItems
 {
-    internal const string LasgunId = "1-Kenshi40K.mod";
-    internal const string LasgunV2Id = "9-Kenshi40K.mod";
+    internal const string LasgunId = "1-TAMA.mod";
+    internal const string LasgunV2Id = "9-TAMA.mod";
     internal const string AssetFolder = "Lasgun";
     private const string ToothPickId = "66534-Newwworld.mod";
-    private const string StandardCell = "2-Kenshi40K.mod";
-    private const string OverchargeCell = "3-Kenshi40K.mod";
-    private const string Material = "4-Kenshi40K.mod";
-    private const string MaterialV2 = "10-Kenshi40K.mod";
+    private const string StandardCell = "2-TAMA.mod";
+    private const string OverchargeCell = "3-TAMA.mod";
+    private const string Material = "4-TAMA.mod";
+    private const string MaterialV2 = "10-TAMA.mod";
 
     public static void Register(ModDataContext data)
     {
@@ -22,13 +22,13 @@ internal static class LasgunItems
         overcharge.Floats["meitou damage mult"] = 1.25f;
         overcharge.Floats["meitou range mult"] = 0.8f;
 
-        RegisterLasgun(data, LasgunId, "Lasgun", Material, $"{AssetFolder}/kenshi40k-lasgun");
-        RegisterLasgun(data, LasgunV2Id, "Lasgun V2", MaterialV2, "LasgunV2/kenshi40k-lasgun-v2");
+        RegisterLasgun(data, LasgunId, "Lasgun", Material, $"{AssetFolder}/tama-lasgun");
+        RegisterLasgun(data, LasgunV2Id, "Lasgun V2", MaterialV2, "LasgunV2/tama-lasgun-v2");
     }
 
     private static void RegisterLasgun(ModDataContext data, string id, string name, string materialId, string asset)
     {
-        var material = data.Add(materialId, FcsRecordType.MaterialSpecsWeapon, $"Kenshi40K {name} Finish");
+        var material = data.Add(materialId, FcsRecordType.MaterialSpecsWeapon, $"TAMA {name} Finish");
         material.Filenames["texture map"] = $"{asset}.dds";
         material.Floats["overall scale"] = 1f;
 
@@ -70,7 +70,7 @@ internal static class LasgunItems
         var cell = data.Add(id, FcsRecordType.Item, name);
         cell.Strings["description"] = description;
         cell.Bools["auto icon image"] = false;
-        cell.Filenames["icon"] = $"{AssetFolder}/kenshi40k-{icon}.png";
+        cell.Filenames["icon"] = $"{AssetFolder}/tama-{icon}.png";
         cell.Ints["item function"] = 16; // FCS ItemFunction.Ammo
         cell.Ints["inventory footprint width"] = 1;
         cell.Ints["inventory footprint height"] = 2;
