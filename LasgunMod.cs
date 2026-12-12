@@ -28,7 +28,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         public string Pick() => Variants == 1 ? Effect : $"{Effect}{Random.Shared.Next(1, Variants + 1)}";
     }
 
-    private sealed record ShotStyle(float Cadence, Vector3 Muzzle, TrailStyle? Trail, FlashStyle Flash,
+    private sealed record ShotStyle(float Cadence, Vector3 Muzzle, TrailStyle Trail, Vector3 LightColour, float LightRange, FlashStyle Flash,
         string? Impact = null);
     private readonly record struct VisualShot(int Id, CharacterId Shooter, Vector3 Origin, Vector3 Direction,
         float AimDistance, float Speed, ShotStyle Style);
@@ -58,11 +58,13 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         private bool IsBolt => Shot.Style == BolterStyle;
         public void Draw(ModContext context, Vector3 point)
         {
-            if (!IsBolt)
-            {
-                context.KeepTrail(At(point), Shot.Style.Trail!, seconds: 1f);
-                return;
-            }
+            lamp ??= new WorldLight(point, Shot.Style.LightColour, 1.1f, Shot.Style.LightRange, WorldLightType.Point,
+                Vector3.UnitY, 0, 0, 1, WorldLightEffect.None, WorldLightRule.WhenBuildingOn,
+                false, 0, "TAMA/ProjectileLight", "", $"TAMA/bolt/{Shot.Id}", PowerOn: true);
+            BoltLamps.Add(lamp with { Position = point });
+            var at = At(point);
+            context.KeepTrail(at, Shot.Style.Trail, seconds: IsBolt ? 0.1f : 1f);
+            if (!IsBolt) return;
             var axis = Project(Shot.Origin + Shot.Direction * Shot.AimDistance) - muzzle;
             if (axis.LengthSquared() > 0.0001f)
             {
@@ -72,12 +74,6 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 var transform = Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(point);
                 context.Meshes.Draw($"bolter-{Shot.Id}", [new ModMesh(Path.Combine(context.Folder, RifleItems.BolterTracerMesh), transform)]);
             }
-            lamp ??= new WorldLight(point, BoltLampColour, 1.1f, 90f, WorldLightType.Point,
-                Vector3.UnitY, 0, 0, 1, WorldLightEffect.None, WorldLightRule.WhenBuildingOn,
-                false, 0, "TAMA/BolterLight", "", $"TAMA/bolt/{Shot.Id}", PowerOn: true);
-            BoltLamps.Add(lamp with { Position = point });
-            var at = At(point);
-            context.KeepTrail(at, BoltBody, seconds: 0.1f);
             context.KeepEffect("TAMA_BolterTracerHalo", at, seconds: 0.1f, tint: new Vector3(4f, 3f, 0.3f));
         }
 
@@ -156,16 +152,17 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         Material = "TAMA/LasgunTracer"
     };
 
-    private static readonly ShotStyle LasgunStyle = new(ShotsPerSecond, MuzzleOffset, Laser,
+    private static readonly ShotStyle LasgunStyle = new(ShotsPerSecond, MuzzleOffset, Laser, new(1f, 0.12f, 0.06f), 45f,
         new FlashStyle(MuzzleFlash, 3, new Vector3(3.5f, 2.5f, 2f)), "TAMA_LaserImpact");
     private static readonly ShotStyle LasgunV2Style = LasgunStyle with { Muzzle = new(-1.26f, 9.14f, 0f) };
     private static readonly ShotStyle BolterStyle = new(1.65f, new(-1.3875f, 6.7875f, 0f),
-        null,
+        BoltBody, BoltLampColour, 90f,
         new FlashStyle("TAMA_BolterMuzzleFlash", 3, new Vector3(4f, 3.2f, 1.5f)), "TAMA_BolterImpact");
     private static readonly ShotStyle StillpiercerStyle = new(0.65f, new(-0.96f, 12.15f, 0f),
-        Laser with { Seconds = 0.6f },
+        Laser with { Seconds = 0.6f }, new(0.24f, 0.72f, 1f), 45f,
         new FlashStyle("TAMA_StillpiercerMuzzleFlash", 3, new Vector3(1.7f, 3.4f, 4f)), "TAMA_LaserImpact");
-    private static readonly ShotStyle MeltaStyle = new(0.85f, new(-1.632f, 8.0f, 0f), null,
+    private static readonly ShotStyle MeltaStyle = new(0.85f, new(-1.632f, 8.0f, 0f),
+        BoltBody with { Width = 2.2f, Colour = new(3.5f, 1.8f, 0.15f, 0.7f) }, new(1f, 0.55f, 0.08f), 90f,
         new FlashStyle("TAMA_MeltaBurst", 1, new Vector3(3.5f, 2.6f, 1.45f)));
 
     private static ShotStyle? StyleFor(string? id) => id switch
@@ -239,7 +236,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             {
                 var trail = trails[i];
                 var shot = trail.Shot;
-                if (shot.Style == BolterStyle) trail.Advance(frame);
+                trail.Advance(frame);
                 if (trail.Finished)
                 {
                     trail.Stop(context);
@@ -249,7 +246,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 {
                     // Finish along the same visual ray when the simulation reports an impact.
                     var projectedHit = trail.ProjectImpact(hit);
-                    var head = shot.Style == BolterStyle ? trail.BoltPosition(projectedHit) : projectedHit;
+                    var head = trail.BoltPosition(projectedHit);
                     trail.Draw(context, head);
                     if (head != projectedHit) continue;
                     endpoints.Remove((shot.Id, shot.Shooter));
@@ -257,7 +254,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     {
                         bool bodyHit = hit.HullHalf != Vector3.Zero;
                         var rebound = Vector3.Normalize(-shot.Direction + Vector3.UnitY * 0.45f);
-                        var position = (shot.Style == BolterStyle ? projectedHit : hit.Point) - shot.Direction * 0.35f;
+                        var position = projectedHit - shot.Direction * 0.35f;
                         var anchor = EffectAnchor.At(position, AlongShot(rebound));
                         if (bodyHit) anchor = anchor.Sized(1.55f);
                         context.PlayEffect(effect, anchor, seconds: 0.06f);
@@ -271,10 +268,10 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     }
                     trail.Finished = true;
                 }
-                else if ((shot.Style == BolterStyle ? SnapshotPosition(frame, shot) : context.DrawnAt(EffectAnchor.Projectile(shot.Id))) is { } point)
+                else if (SnapshotPosition(frame, shot) is { } point)
                 {
                     var projected = trail.Project(point);
-                    trail.Draw(context, shot.Style == BolterStyle ? trail.BoltPosition(projected) : projected);
+                    trail.Draw(context, trail.BoltPosition(projected));
                     trail.ReachedProjectile = true;
                 }
                 else if (trail.ReachedProjectile || Stopwatch.GetElapsedTime(trail.Started).TotalSeconds > 0.3)
@@ -298,12 +295,9 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     context.PlayEffect(effect, anchor, seconds: 0.06f, tint: flash.Tint);
                 }
 
-                if (shot.Style.Trail is not null || shot.Style == BolterStyle)
-                {
-                    var trail = new VisibleTrail(shot, position);
-                    trail.Draw(context, position);
-                    trails.Add(trail);
-                }
+                var trail = new VisibleTrail(shot, position);
+                trail.Draw(context, position);
+                trails.Add(trail);
             }
 
             // Keep impacts for one frame so a projectile that hit before its first render still draws a segment.

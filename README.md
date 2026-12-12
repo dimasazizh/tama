@@ -69,3 +69,7 @@ Bolter - "Warhammer-40k-bolt-rifle" (https://skfb.ly/pqE6I) by Kaiser-E is licen
 Flamer - "heavy flammer warhammer 40k" (https://skfb.ly/pIpoW) by leoxx300 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
 Plasma gun - "Warhammer 40.000 - Plasma Gun" (https://skfb.ly/p8Os6) by Iñaki "nani" Zabalgoitia is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
 Weapon Animations - https://www.fab.com/listings/509f8c0a-3eb8-46cb-bda9-3cf1a48d6aa0?lang=en  
+Blaster rifle - "E-11 Blaster Rifle - Star Wars" (https://skfb.ly/opxpY) by Quiznos323 is licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/).  
+Autogun - "Warhammer 40.000 Autogun" (https://skfb.ly/oUYwL) by TaurWing is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Flamethrower - "Flamethrower Low Poly" (https://skfb.ly/orCTI) by Shaz is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
