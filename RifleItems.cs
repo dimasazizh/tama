@@ -5,6 +5,7 @@ namespace TAMA;
 
 internal static class RifleItems
 {
+    internal const string BolterTracerMesh = "Bolter/tama-bolter-tracer.mesh";
     internal const string BolterId = "5-TAMA.mod";
     internal const string StillpiercerId = "7-TAMA.mod";
     internal const string MeltaGunId = "11-TAMA.mod";
@@ -13,11 +14,13 @@ internal static class RifleItems
     {
         var slugs = AddAmmo(data, "6-TAMA.mod", "Bolter Slug Drum", "Bolter/tama-bolter-ammo.png",
             "A heavy drum holding 60 large slugs.", 2, 2, 2.4f, 280);
+        slugs.Filenames["live ammo"] = BolterTracerMesh;
         var cell = AddAmmo(data, "8-TAMA.mod", "Stillpiercer Focus Cell", "Stillpiercer/tama-stillpiercer-ammo.png",
             "A precision laser cell with six shots.", 1, 2, 0.45f, 140);
 
         var bolter = AddRifle(data, BolterId, "Bolter", "A semi-automatic rifle that fires heavy slugs.",
             "Bolter/tama-bolter.mesh", "Bolter/tama-bolter-icon.png", slugs.StringId, 60, 7f, 2100);
+        bolter.Filenames["live ammo"] = BolterTracerMesh;
         SetBallistics(bolter, (24f, 38f), (36f, 55f), (500, 680), (480f, 620f), (6f, 3.5f), 85);
         SetReload(bolter, 1.2f, 3.2f);
 

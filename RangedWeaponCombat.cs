@@ -24,7 +24,7 @@ public sealed partial class LasgunMod
     {
         InstallRifleAim(context);
         context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "Aim"),
-            prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CanAimAfterHit)));
+            prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CanFireNow)));
         context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ApplyFire"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CancelInterruptedShot)));
         context.AddSystem("lasgun-reload", _ => new AutomaticReload(), SystemAnchor.AfterPart(StandardParts.Combat));
@@ -88,22 +88,24 @@ public sealed partial class LasgunMod
 
     private static bool IsLasgunId(string? id) => id is LasgunItems.LasgunId or LasgunItems.LasgunV2Id;
 
-    private static bool RecoveringFromHit(World world, CharacterCold cold, in CombatSlot state)
+    private static bool FireInterrupted(CombatSystem combat, World world, CharacterCold cold, in CombatSlot state)
     {
         if (!BolterCarryAnimation.HasModRifle(cold) && !ForcedRangedMode.Active(cold)) return false;
+        // EndReaction clears ReactTech on the dodge recovery tick before TickRanged runs.
+        if (state.ReactTech >= 0 && combat.Techniques[state.ReactTech].IsDodge) return true;
         return world.Tick < state.StunUntil || state.HitTick >= 0 &&
             world.Tick - state.HitTick < Math.Ceiling(CombatTuning.InterruptPause / world.TickSeconds);
     }
 
-    private static bool CanAimAfterHit(World world, CharacterCold cold, ref CombatSlot s) =>
-        !RecoveringFromHit(world, cold, in s);
+    private static bool CanFireNow(CombatSystem __instance, World world, CharacterCold cold, ref CombatSlot s) =>
+        !FireInterrupted(__instance, world, cold, in s);
 
     private static bool CancelInterruptedShot(CombatSystem __instance, World world, in Effect e)
     {
-        // A hit can resolve after Aim reserved a round but before the fire effect commits.
+        // Recheck the current write slot before committing the reserved round.
         var cold = world.Characters.Cold(e.Source);
         ref var state = ref __instance._write[e.Source];
-        if (cold is null || !RecoveringFromHit(world, cold, in state)) return true;
+        if (cold is null || !FireInterrupted(__instance, world, cold, in state)) return true;
         if (state.Shots == e.Arg + 1 && state.ShotTick == world.Tick)
         {
             state.Shots--;

@@ -63,6 +63,7 @@ jobs:
             'Bolter/tama-bolter-icon.png',
             'Bolter/tama-bolter-carry-female.skeleton', 'Bolter/tama-combat-female.skeleton',
             'Bolter/tama-fixed-rifle-male.skeleton', 'Bolter/tama-fixed-rifle-index.tsv',
+            'Bolter/tama-bolter-tracer.mesh', 'Bolter/tama-bolter-tracer.pu', 'Bolter/tama-bolter-tracer-halo.png',
             'Bolter/tama-bolter-tracer.material', 'Bolter/tama-bolter-tracer.png',
             'Bolter/tama-bolter-impact.pu',
             'Bolter/tama-bolter-dark.dds', 'Bolter/tama-bolter-gold.dds', 'Bolter/tama-bolter-steel.dds',

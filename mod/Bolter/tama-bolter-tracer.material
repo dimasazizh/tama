@@ -5,13 +5,28 @@ material TAMA/BolterTracer
         pass
         {
             lighting off
-            scene_blend src_alpha one
-            depth_write off
-            cull_hardware none
-            texture_unit
+            emissive 1 0.8 0.5
+            texture_unit diffuseMap
             {
                 texture tama-bolter-tracer.png
                 tex_address_mode clamp
+            }
+        }
+    }
+}
+
+material TAMA/BolterTracerHalo
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            scene_blend src_alpha one
+            depth_write off
+            texture_unit
+            {
+                texture tama-bolter-tracer-halo.png
             }
         }
     }

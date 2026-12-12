@@ -1,0 +1,22 @@
+system TAMA_BolterTracerHalo
+{
+    keep_local true
+    technique
+    {
+        visual_particle_quota 1
+        material TAMA/BolterTracerHalo
+        default_particle_width 3.5
+        default_particle_height 3.5
+        renderer Billboard
+        {
+            billboard_type point
+        }
+        emitter Point
+        {
+            force_emission true
+            emission_rate 60
+            time_to_live 0.035
+            velocity 0
+        }
+    }
+}

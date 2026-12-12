@@ -33,10 +33,25 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     private readonly record struct VisualImpact(int Id, CharacterId Shooter, Vector3 Point,
         Vector3 Feet = default, Vector3 HullHalf = default);
 
-    private sealed class VisibleTrail(VisualShot shot, Vector3 muzzle, TrailStyle style)
+    private sealed class VisibleTrail(VisualShot shot, Vector3 muzzle)
     {
         public VisualShot Shot { get; } = shot;
-        public TrailStyle Style { get; } = style;
+        private bool IsBolt => Shot.Style == BolterStyle;
+        public void Draw(ModContext context, Vector3 point)
+        {
+            if (!IsBolt)
+            {
+                context.KeepTrail(At(point), Shot.Style.Trail!, seconds: 1f);
+                return;
+            }
+            context.KeepEffect("TAMA_BolterTracerHalo", At(point), seconds: 0.1f);
+        }
+
+        public void Stop(ModContext context)
+        {
+            if (IsBolt) context.StopEffect("TAMA_BolterTracerHalo", At(muzzle));
+            else context.StopTrail(At(muzzle));
+        }
         public long Started { get; } = Stopwatch.GetTimestamp();
         public bool ReachedProjectile { get; set; }
         public bool Finished { get; set; }
@@ -77,13 +92,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         new FlashStyle(MuzzleFlash, 3, new Vector3(3.5f, 2.5f, 2f)), "TAMA_LaserImpact");
     private static readonly ShotStyle LasgunV2Style = LasgunStyle with { Muzzle = new(-1.26f, 9.14f, 0f) };
     private static readonly ShotStyle BolterStyle = new(1.65f, new(-1.3875f, 6.7875f, 0f),
-        Laser with
-        {
-            Seconds = 0.10f,
-            Colour = new Vector4(4f, 3.6f, 0.65f, 1f),
-            EndColour = new Vector4(3.2f, 2.65f, 0.15f, 0f),
-            Material = "TAMA/BolterTracer"
-        },
+        null,
         new FlashStyle("TAMA_BolterMuzzleFlash", 3, new Vector3(4f, 3.2f, 1.5f)), "TAMA_BolterImpact");
     private static readonly ShotStyle StillpiercerStyle = new(0.65f, new(-0.96f, 12.15f, 0f),
         Laser with { Seconds = 0.6f },
@@ -125,6 +134,8 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         context.Harmony.Patch(
             AccessTools.Method(typeof(CharacterAppearance), "AddCrossbow"),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(PlaceStowedRifle)));
+        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "StickBolt"),
+            prefix: new HarmonyMethod(typeof(LasgunMod), nameof(AllowEmbeddedBolt)));
         InstallRangedCombat(context);
         ForcedRangedMode.Install(context);
         CombatMovement.Install(context);
@@ -155,18 +166,19 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 var shot = trail.Shot;
                 if (trail.Finished)
                 {
-                    context.StopTrail(trail.At(shot.Origin));
+                    trail.Stop(context);
                     trails.RemoveAt(i);
                 }
                 else if (endpoints.Remove((shot.Id, shot.Shooter), out var hit))
                 {
                     // Finish along the same visual ray when the simulation reports an impact.
-                    context.KeepTrail(trail.At(trail.ProjectImpact(hit)), trail.Style, seconds: 1f);
+                    var projectedHit = trail.ProjectImpact(hit);
+                    trail.Draw(context, projectedHit);
                     if (shot.Style.Impact is { } effect && context.HasEffect(effect))
                     {
                         bool bodyHit = hit.HullHalf != Vector3.Zero;
                         var rebound = Vector3.Normalize(-shot.Direction + Vector3.UnitY * 0.45f);
-                        var position = hit.Point - shot.Direction * 0.35f;
+                        var position = (shot.Style == BolterStyle ? projectedHit : hit.Point) - shot.Direction * 0.35f;
                         var anchor = EffectAnchor.At(position, AlongShot(rebound));
                         if (bodyHit) anchor = anchor.Sized(1.55f);
                         context.PlayEffect(effect, anchor, seconds: 0.06f);
@@ -182,12 +194,12 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 }
                 else if (context.DrawnAt(EffectAnchor.Projectile(shot.Id)) is { } point)
                 {
-                    context.KeepTrail(trail.At(trail.Project(point)), trail.Style, seconds: 1f);
+                    trail.Draw(context, shot.Style == BolterStyle ? point : trail.Project(point));
                     trail.ReachedProjectile = true;
                 }
                 else if (trail.ReachedProjectile || Stopwatch.GetElapsedTime(trail.Started).TotalSeconds > 0.3)
                 {
-                    context.StopTrail(trail.At(shot.Origin));
+                    trail.Stop(context);
                     trails.RemoveAt(i);
                 }
             }
@@ -202,14 +214,14 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 if (context.HasEffect(effect))
                 {
                     // Flame particles fly along the shot; the other rifles use stationary flashes.
-                    var anchor = EffectAnchor.At(position, shot.Style.Trail is null ? AlongShot(shot.Direction) : null);
+                    var anchor = EffectAnchor.At(position, shot.Style == MeltaStyle ? AlongShot(shot.Direction) : null);
                     context.PlayEffect(effect, anchor, seconds: 0.06f, tint: flash.Tint);
                 }
 
-                if (shot.Style.Trail is { } style)
+                if (shot.Style.Trail is not null || shot.Style == BolterStyle)
                 {
-                    var trail = new VisibleTrail(shot, position, style);
-                    context.KeepTrail(trail.At(position), style, seconds: 1f);
+                    var trail = new VisibleTrail(shot, position);
+                    trail.Draw(context, position);
                     trails.Add(trail);
                 }
             }
@@ -301,9 +313,15 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         }
     }
 
+    private static bool IsBolterTracer(in Projectile p) =>
+        string.Equals(Path.GetFileName(p.Mesh), Path.GetFileName(RifleItems.BolterTracerMesh),
+            StringComparison.OrdinalIgnoreCase);
+
+    private static bool AllowEmbeddedBolt(in Projectile p) => !IsBolterTracer(p);
+
     private static void RecordBodyImpact(World world, in Projectile p, int v, bool __result)
     {
-        if (!__result || p.Turret || p.Mesh is { Length: > 0 } ||
+        if (!__result || p.Turret || (p.Mesh is { Length: > 0 } && !IsBolterTracer(p)) ||
             world.Characters.Cold(v) is not { } victim) return;
 
         // Match the flight step's swept body test, including any drop applied this tick.
@@ -318,6 +336,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     private static void RecordSurfaceImpact(ref Projectile p, Vector3 at)
     {
         // A grazing shot can be discarded without ever publishing a Landed event.
+        if (IsBolterTracer(p)) p.Mesh = string.Empty;
         if (!p.Turret && p.Mesh is not { Length: > 0 }) QueueImpact(p, at);
     }
 
