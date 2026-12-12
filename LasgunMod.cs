@@ -5,6 +5,8 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using Meitou.Data;
 using Meitou.Data.Characters;
+using Meitou.Data.World;
+using Meitou.Game.Rendering.Characters;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -29,13 +31,30 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     private sealed record ShotStyle(float Cadence, Vector3 Muzzle, TrailStyle? Trail, FlashStyle Flash,
         string? Impact = null);
     private readonly record struct VisualShot(int Id, CharacterId Shooter, Vector3 Origin, Vector3 Direction,
-        float AimDistance, ShotStyle Style);
+        float AimDistance, float Speed, ShotStyle Style);
     private readonly record struct VisualImpact(int Id, CharacterId Shooter, Vector3 Point,
         Vector3 Feet = default, Vector3 HullHalf = default);
 
     private sealed class VisibleTrail(VisualShot shot, Vector3 muzzle)
     {
         public VisualShot Shot { get; } = shot;
+        private WorldLight? lamp;
+        private float flightSeconds;
+        public void Advance(ModFrame frame)
+        {
+            if (!frame.Paused)
+                flightSeconds += (float)Math.Min(0.04, frame.Seconds * frame.Speed);
+        }
+
+        public Vector3 BoltPosition(Vector3 limit)
+        {
+            var segment = limit - muzzle;
+            float distance = segment.Length();
+            if (distance < 0.0001f) return limit;
+            float fraction = Math.Min(flightSeconds / 0.12f, flightSeconds * Shot.Speed / distance);
+            return fraction >= 1f ? limit : muzzle + segment * fraction;
+        }
+
         private bool IsBolt => Shot.Style == BolterStyle;
         public void Draw(ModContext context, Vector3 point)
         {
@@ -44,13 +63,28 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 context.KeepTrail(At(point), Shot.Style.Trail!, seconds: 1f);
                 return;
             }
-            context.KeepEffect("TAMA_BolterTracerHalo", At(point), seconds: 0.1f);
+            var axis = Project(Shot.Origin + Shot.Direction * Shot.AimDistance) - muzzle;
+            if (axis.LengthSquared() > 0.0001f)
+            {
+                var direction = Vector3.Normalize(axis);
+                var rotation = direction.Z < -0.99999f ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI)
+                    : Quaternion.Normalize(new Quaternion(Vector3.Cross(Vector3.UnitZ, direction), 1f + direction.Z));
+                var transform = Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(point);
+                context.Meshes.Draw($"bolter-{Shot.Id}", [new ModMesh(Path.Combine(context.Folder, RifleItems.BolterTracerMesh), transform)]);
+            }
+            lamp ??= new WorldLight(point, BoltLampColour, 1.1f, 90f, WorldLightType.Point,
+                Vector3.UnitY, 0, 0, 1, WorldLightEffect.None, WorldLightRule.WhenBuildingOn,
+                false, 0, "TAMA/BolterLight", "", $"TAMA/bolt/{Shot.Id}", PowerOn: true);
+            BoltLamps.Add(lamp with { Position = point });
+            var at = At(point);
+            context.KeepTrail(at, BoltBody, seconds: 0.1f);
+            context.KeepEffect("TAMA_BolterTracerHalo", at, seconds: 0.1f, tint: new Vector3(4f, 3f, 0.3f));
         }
 
         public void Stop(ModContext context)
         {
             if (IsBolt) context.StopEffect("TAMA_BolterTracerHalo", At(muzzle));
-            else context.StopTrail(At(muzzle));
+            context.StopTrail(At(muzzle));
         }
         public long Started { get; } = Stopwatch.GetTimestamp();
         public bool ReachedProjectile { get; set; }
@@ -75,6 +109,40 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 ? muzzle + segment * enter
                 : end;
         }
+    }
+
+    private static readonly Vector3 BoltLampColour = new(1f, 0.78f, 0.10f);
+    // Both the visual feed and the carried-lamp collection run on the host's render thread.
+    private static readonly List<WorldLight> BoltLamps = new();
+
+    private static void AddBoltLamps(List<WorldLight> into) => into.AddRange(BoltLamps);
+
+    private static readonly TrailStyle BoltBody = new()
+    {
+        Width = 1.1f, EndWidth = 0.18f, Seconds = 0.055f,
+        Colour = new Vector4(3.5f, 2.6f, 0.14f, 0.65f),
+        EndColour = new Vector4(1.4f, 0.8f, 0.02f, 0f),
+        Material = "TAMA/BolterBody"
+    };
+
+    // The native tracer pass colours every bolt white. Give it only the bolts it owns.
+    private static IEnumerable<CodeInstruction> ExcludeCustomBolts(IEnumerable<CodeInstruction> source)
+    {
+        var snapshot = AccessTools.PropertyGetter(typeof(WorldSnapshot), nameof(WorldSnapshot.Projectiles));
+        foreach (var instruction in source)
+        {
+            yield return instruction;
+            if (instruction.Calls(snapshot))
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(LasgunMod), nameof(NativeBolts)));
+        }
+    }
+
+    private static IReadOnlyList<ProjectileSnapshot> NativeBolts(IReadOnlyList<ProjectileSnapshot> bolts)
+    {
+        for (int i = 0; i < bolts.Count; i++)
+            if (IsBolterMesh(bolts[i].Mesh))
+                return bolts.Where(b => !IsBolterMesh(b.Mesh)).ToArray();
+        return bolts;
     }
 
     private static readonly TrailStyle Laser = new()
@@ -140,6 +208,12 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         ForcedRangedMode.Install(context);
         CombatMovement.Install(context);
         BolterCarryAnimation.Install(context);
+        context.Harmony.Patch(AccessTools.Method("Meitou.Game.Effects.Debris:AddBolts"),
+            transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ExcludeCustomBolts)));
+        context.Harmony.Patch(AccessTools.Method("Meitou.Game.Effects.Debris:AddTracers"),
+            transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ExcludeCustomBolts)));
+        context.Harmony.Patch(AccessTools.Method(typeof(CharacterRenderer), nameof(CharacterRenderer.CollectLamps)),
+            postfix: new HarmonyMethod(typeof(LasgunMod), nameof(AddBoltLamps)));
         InstallShotVisuals(context);
     }
 
@@ -155,8 +229,9 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     endpoints.TryAdd((shot.Id, shot.Shooter), new VisualImpact(shot.Id, shot.Shooter, shot.Position));
             }
         });
-        context.AddFrame(_ =>
+        context.AddFrame(frame =>
         {
+            BoltLamps.Clear();
             while (PendingImpacts.TryDequeue(out var impact))
                 endpoints[(impact.Id, impact.Shooter)] = impact;
 
@@ -164,16 +239,20 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             {
                 var trail = trails[i];
                 var shot = trail.Shot;
+                if (shot.Style == BolterStyle) trail.Advance(frame);
                 if (trail.Finished)
                 {
                     trail.Stop(context);
                     trails.RemoveAt(i);
                 }
-                else if (endpoints.Remove((shot.Id, shot.Shooter), out var hit))
+                else if (endpoints.TryGetValue((shot.Id, shot.Shooter), out var hit))
                 {
                     // Finish along the same visual ray when the simulation reports an impact.
                     var projectedHit = trail.ProjectImpact(hit);
-                    trail.Draw(context, projectedHit);
+                    var head = shot.Style == BolterStyle ? trail.BoltPosition(projectedHit) : projectedHit;
+                    trail.Draw(context, head);
+                    if (head != projectedHit) continue;
+                    endpoints.Remove((shot.Id, shot.Shooter));
                     if (shot.Style.Impact is { } effect && context.HasEffect(effect))
                     {
                         bool bodyHit = hit.HullHalf != Vector3.Zero;
@@ -192,9 +271,10 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     }
                     trail.Finished = true;
                 }
-                else if (context.DrawnAt(EffectAnchor.Projectile(shot.Id)) is { } point)
+                else if ((shot.Style == BolterStyle ? SnapshotPosition(frame, shot) : context.DrawnAt(EffectAnchor.Projectile(shot.Id))) is { } point)
                 {
-                    trail.Draw(context, shot.Style == BolterStyle ? point : trail.Project(point));
+                    var projected = trail.Project(point);
+                    trail.Draw(context, shot.Style == BolterStyle ? trail.BoltPosition(projected) : projected);
                     trail.ReachedProjectile = true;
                 }
                 else if (trail.ReachedProjectile || Stopwatch.GetElapsedTime(trail.Started).TotalSeconds > 0.3)
@@ -233,6 +313,19 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     endpoints.Remove(key);
             }
         });
+    }
+
+    private static Vector3? SnapshotPosition(ModFrame frame, VisualShot shot)
+    {
+        foreach (var bolt in frame.Snapshot.Projectiles)
+        {
+            if (bolt.Id != shot.Id || bolt.Shooter != shot.Shooter) continue;
+            foreach (var previous in frame.PreviousSnapshot.Projectiles)
+                if (previous.Id == shot.Id && previous.Shooter == shot.Shooter)
+                    return Vector3.Lerp(previous.Position, bolt.Position, frame.Alpha);
+            return Vector3.Lerp(shot.Origin, bolt.Position, frame.Alpha);
+        }
+        return null;
     }
 
     private static Quaternion AlongShot(Vector3 direction)
@@ -297,7 +390,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             var aim = world.Characters.Previous[shot.Target].Position +
                 Vector3.UnitY * CombatSystem.AimHeightOf(world.Characters.Cold(shot.Target));
             float aimDistance = Math.Max(1f, Vector3.Dot(aim - shot.Position, shot.Direction));
-            PendingShots.Enqueue(new VisualShot(shot.Id, shooter, shot.Position, shot.Direction, aimDistance, style));
+            PendingShots.Enqueue(new VisualShot(shot.Id, shooter, shot.Position, shot.Direction, aimDistance, shot.Speed, style));
             while (PendingShots.Count > 16) PendingShots.TryDequeue(out _);
         }
         flight.Add(shot);
@@ -313,8 +406,10 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         }
     }
 
-    private static bool IsBolterTracer(in Projectile p) =>
-        string.Equals(Path.GetFileName(p.Mesh), Path.GetFileName(RifleItems.BolterTracerMesh),
+    private static bool IsBolterTracer(in Projectile p) => IsBolterMesh(p.Mesh);
+
+    private static bool IsBolterMesh(string mesh) =>
+        string.Equals(Path.GetFileName(mesh), Path.GetFileName(RifleItems.BolterTracerMesh),
             StringComparison.OrdinalIgnoreCase);
 
     private static bool AllowEmbeddedBolt(in Projectile p) => !IsBolterTracer(p);

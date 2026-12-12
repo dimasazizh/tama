@@ -20,7 +20,6 @@ internal static class RifleItems
 
         var bolter = AddRifle(data, BolterId, "Bolter", "A semi-automatic rifle that fires heavy slugs.",
             "Bolter/tama-bolter.mesh", "Bolter/tama-bolter-icon.png", slugs.StringId, 60, 7f, 2100);
-        bolter.Filenames["live ammo"] = BolterTracerMesh;
         SetBallistics(bolter, (24f, 38f), (36f, 55f), (500, 680), (480f, 620f), (6f, 3.5f), 85);
         SetReload(bolter, 1.2f, 3.2f);
 
