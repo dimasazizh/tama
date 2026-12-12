@@ -15,6 +15,7 @@
     <None Update="mod/Bolter/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Bolter/%(Filename)%(Extension)" />
     <None Update="mod/Bolter/tama-fixed-rifle-female.skeleton" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <None Update="mod/Stillpiercer/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Stillpiercer/%(Filename)%(Extension)" />
+    <None Update="mod/Flamethrower/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Flamethrower/%(Filename)%(Extension)" />
     <None Update="mod/MeltaGun/*" CopyToOutputDirectory="PreserveNewest" TargetPath="MeltaGun/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

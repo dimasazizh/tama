@@ -10,6 +10,8 @@ internal static class RifleItems
     internal const string StillpiercerId = "7-TAMA.mod";
     internal const string MeltaGunId = "11-TAMA.mod";
 
+    internal const string FlamethrowerId = "53-TAMA.mod";
+
     public static void Register(ModDataContext data)
     {
         var slugs = AddAmmo(data, "6-TAMA.mod", "Bolter Slug Drum", "Bolter/tama-bolter-ammo.png",
@@ -34,6 +36,11 @@ internal static class RifleItems
             "MeltaGun/tama-meltagun.mesh", "MeltaGun/tama-meltagun-icon.png", fuel.StringId, 8, 7.5f, 2300);
         SetBallistics(melta, (10f, 15f), (14f, 21f), (125, 165), (270f, 335f), (3f, 1.6f), 65);
         SetReload(melta, 1.75f, 4f);
+
+        var flamer = AddRifle(data, FlamethrowerId, "Flamethrower", "A hip-fired projector fueled by Melta Fuel Canisters.",
+            "Flamethrower/flamethrower.mesh", "Flamethrower/flamethrower-icon.png", fuel.StringId, 8, 8f, 2200);
+        SetBallistics(flamer, (5f, 8f), (8f, 12f), (110, 135), (215f, 260f), (2f, 1f), 65);
+        SetReload(flamer, 2f, 4f);
     }
 
     private static FcsRecord AddAmmo(ModDataContext data, string id, string name, string icon, string description,

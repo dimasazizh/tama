@@ -1,0 +1,13 @@
+material TAMA/Flamethrower
+{
+    technique
+    {
+        pass
+        {
+            texture_unit diffuseMap
+            {
+                texture flamethrower.dds
+            }
+        }
+    }
+}

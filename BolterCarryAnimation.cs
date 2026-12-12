@@ -151,7 +151,7 @@ internal static class BolterCarryAnimation
 
     internal static bool HasModRifle(CharacterCold cold) => cold.Fighter?.Crossbow?.Data.StringId is
         LasgunItems.LasgunId or LasgunItems.LasgunV2Id or RifleItems.BolterId or
-        RifleItems.StillpiercerId or RifleItems.MeltaGunId;
+        RifleItems.StillpiercerId or RifleItems.MeltaGunId or RifleItems.FlamethrowerId;
 
     internal static bool RifleInHands(CharacterCold cold) =>
         cold.DrawnWeapon == HandHold.OfCategory((int)WeaponCategory.Bow).Weapon;
@@ -279,7 +279,8 @@ internal static class BolterCarryAnimation
                 float speed = tickSeconds > 0 ? travel.Length() / tickSeconds : 0f;
                 // Contact pushes move the body even when the shooter is standing still.
                 speed = MathF.Min(speed, new Vector2(hot.Velocity.X, hot.Velocity.Z).Length());
-                int aim = __instance.Library.IndexOfRecord(CombatAimId);
+                bool hipFire = cold.Fighter?.Crossbow?.Data.StringId == RifleItems.FlamethrowerId;
+                int aim = __instance.Library.IndexOfRecord(hipFire ? CombatCarryId : CombatAimId);
                 if (aim >= 0 && (__instance.Rigs is null || cold.Appearance is { } look &&
                     __instance.Rigs.Plays(look, __instance.Library.Definitions[aim].Name)))
                 {

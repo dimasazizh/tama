@@ -12,7 +12,7 @@ namespace TAMA;
 
 public sealed partial class LasgunMod
 {
-    private readonly record struct RifleAim(Vector3 Point, Vector3 Muzzle, bool IsBolter);
+    private readonly record struct RifleAim(Vector3 Point, Vector3 Muzzle, bool IsBolter, bool HipFire);
     private static readonly ConcurrentDictionary<CharacterId, RifleAim> RifleAims = new();
 
     private static void InstallRifleAim(ModContext context)
@@ -41,7 +41,7 @@ public sealed partial class LasgunMod
         var table = world.Characters;
         var target = table.Previous[targetSlot].Position;
         RifleAims[id] = new RifleAim(target + Vector3.UnitY * CombatSystem.AimHeightOf(table.Cold(targetSlot)),
-            style.Muzzle, weapon == RifleItems.BolterId);
+            style.Muzzle, weapon == RifleItems.BolterId, weapon == RifleItems.FlamethrowerId);
     }
 
     private static void ClearInactiveAim(World world, int i, ref CombatSlot s, bool fighting)
@@ -100,7 +100,14 @@ public sealed partial class LasgunMod
         // CharacterFeed.DrawKey stores the world epoch in the top byte.
         long key = (live.Key & 0x00ff_ffff_ffff_ffffL) - 1;
         var id = new CharacterId((int)(key >> 32), unchecked((int)key));
-        bool aiming = RifleAims.TryGetValue(id, out var aim) && aimWeight > 0f && carryWeight < 1f;
+        bool hasTarget = RifleAims.TryGetValue(id, out var aim);
+        if (hasTarget && aim.HipFire)
+        {
+            aimWeight += fittedWeight;
+            carryWeight -= fittedWeight;
+            fittedWeight = 0f;
+        }
+        bool aiming = hasTarget && aimWeight > 0f && carryWeight < 1f;
         if (!aiming && carryWeight <= 0f) return;
 
         var rig = scratch.Rig;
@@ -130,16 +137,17 @@ public sealed partial class LasgunMod
             var muzzle = scratch.TagTransform(rifle, Matrix4x4.CreateTranslation(aim.Muzzle)).Translation;
             var target = Vector3.Transform(aim.Point, modelFromWorld);
             float blend = Math.Clamp(aimWeight, 0f, 1f) * (1f - Math.Clamp(carryWeight, 0f, 1f));
-            if (aim.IsBolter || dodgeGrip)
+            if (aim.IsBolter || aim.HipFire || dodgeGrip)
             {
                 // Rotate both arms around the shoulder line without bending the chest.
                 if (rig.Handle("Bip01 L Clavicle") is { } leftShoulder &&
                     rig.Handle("Bip01 R Clavicle") is { } rightShoulder)
                 {
                     var shoulderPivot = (scratch.DerivedPosition[leftShoulder] + scratch.DerivedPosition[rightShoulder]) * 0.5f;
-                    var aimTurn = LimitedAimTurn(bore, muzzle, shoulderPivot, target, 35f, blend);
+                    var gripPivot = aim.HipFire ? scratch.DerivedPosition[rifle] : shoulderPivot;
+                    var aimTurn = LimitedAimTurn(bore, muzzle, gripPivot, target, aim.HipFire ? 65f : 35f, blend);
                     TurnRifleSubtree(scratch, skin, leftShoulder, rightShoulder,
-                        aimTurn, rifle, shoulderPivot);
+                        aimTurn, rifle, gripPivot);
                 }
             }
             else
