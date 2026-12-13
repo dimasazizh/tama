@@ -84,9 +84,9 @@ public sealed partial class LasgunMod
         }
     }
 
-    private static bool IsLasgun(Fighter? fighter) => IsLasgunId(fighter?.Crossbow?.Data.StringId);
+    private static bool IsLasgun(Fighter? fighter) => fighter?.Crossbow?.Data.StringId is LasgunItems.LasgunId or LasgunItems.LasgunV2Id;
 
-    private static bool IsLasgunId(string? id) => id is LasgunItems.LasgunId or LasgunItems.LasgunV2Id;
+    private static bool IsLasgunId(string? id) => ItemCatalog.Weapon(id)?.InstantReload == true;
 
     private static bool FireInterrupted(CombatSystem combat, World world, CharacterCold cold, in CombatSlot state)
     {
@@ -140,9 +140,9 @@ public sealed partial class LasgunMod
 
         // Use the existing shot tick so reloading and switching targets respect the same fire interval.
         float elapsed = (now - s.ShotTick) * world.TickSeconds;
-        // A 60-round drum divides evenly into groups of three.
-        float interval = weaponId == RifleItems.BolterId && s.Loaded % 3 == 0
-            ? 1.4f
+        var entry = ItemCatalog.Data.Weapons[weaponId!];
+        float interval = entry.BurstSize > 0 && s.Loaded % entry.BurstSize == 0
+            ? entry.BurstPause
             : 1f / style.Cadence;
         float remaining = Math.Max(raiseRemaining, interval - elapsed);
         // Aim ticks down Steady before checking the line of fire and still grants normal aiming XP.
@@ -151,7 +151,7 @@ public sealed partial class LasgunMod
 
     private static void CompleteInterruptedReload(CharacterCold cold, ref CombatSlot s, float dt)
     {
-        if (s.ReloadLeft <= dt || !IsLasgun(cold.Fighter)) return;
+        if (s.ReloadLeft <= dt || !IsLasgunId(cold.Fighter?.Crossbow?.Data.StringId)) return;
 
         s.ReloadTime = dt;
         s.ReloadLeft = dt;

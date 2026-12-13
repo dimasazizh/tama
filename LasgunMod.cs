@@ -16,10 +16,6 @@ namespace TAMA;
 
 public sealed partial class LasgunMod : IMod, IModDataPhase
 {
-    private const float ShotsPerSecond = 3f;
-    private const string MuzzleFlash = "TAMA_LasgunMuzzleFlash";
-    // Measured from the packaged mesh in the crossbow hand attachment's local coordinates.
-    private static readonly Vector3 MuzzleOffset = new(-1.75f, 8.2f, 0f);
     private static readonly ConcurrentQueue<VisualShot> PendingShots = new();
     private static readonly ConcurrentQueue<VisualImpact> PendingImpacts = new();
 
@@ -29,7 +25,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     }
 
     private sealed record ShotStyle(float Cadence, Vector3 Muzzle, TrailStyle Trail, Vector3 LightColour, float LightRange, FlashStyle Flash,
-        string? Impact = null);
+        string Type, string? Mesh, string? Impact);
     private readonly record struct VisualShot(int Id, CharacterId Shooter, Vector3 Origin, Vector3 Direction,
         float AimDistance, float Speed, ShotStyle Style);
     private readonly record struct VisualImpact(int Id, CharacterId Shooter, Vector3 Point,
@@ -55,7 +51,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             return fraction >= 1f ? limit : muzzle + segment * fraction;
         }
 
-        private bool IsBolt => Shot.Style == BolterStyle;
+        private bool IsBolt => Shot.Style.Type == "bolter";
         public void Draw(ModContext context, Vector3 point)
         {
             lamp ??= CreateShotLight(point, Shot.Style, $"TAMA/bolt/{Shot.Id}");
@@ -64,13 +60,13 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             context.KeepTrail(at, Shot.Style.Trail, seconds: IsBolt ? 0.1f : 1f);
             if (!IsBolt) return;
             var axis = Project(Shot.Origin + Shot.Direction * Shot.AimDistance) - muzzle;
-            if (axis.LengthSquared() > 0.0001f)
+            if (Shot.Style.Mesh is { } mesh && axis.LengthSquared() > 0.0001f)
             {
                 var direction = Vector3.Normalize(axis);
                 var rotation = direction.Z < -0.99999f ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI)
                     : Quaternion.Normalize(new Quaternion(Vector3.Cross(Vector3.UnitZ, direction), 1f + direction.Z));
                 var transform = Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(point);
-                context.Meshes.Draw($"bolter-{Shot.Id}", [new ModMesh(Path.Combine(context.Folder, RifleItems.BolterTracerMesh), transform)]);
+                context.Meshes.Draw($"bolter-{Shot.Id}", [new ModMesh(Path.Combine(context.Folder, mesh), transform)]);
             }
             context.KeepEffect("TAMA_BolterTracerHalo", at, seconds: 0.1f, tint: new Vector3(4f, 3f, 0.3f));
         }
@@ -105,7 +101,6 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         }
     }
 
-    private static readonly Vector3 BoltLampColour = new(1f, 0.78f, 0.10f);
     // Both the visual feed and the carried-lamp collection run on the host's render thread.
     private static readonly List<WorldLight> BoltLamps = new();
 
@@ -155,44 +150,32 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         Material = "TAMA/LasgunTracer"
     };
 
-    private static readonly ShotStyle LasgunStyle = new(ShotsPerSecond, MuzzleOffset, Laser, new(1f, 0.12f, 0.06f), 45f,
-        new FlashStyle(MuzzleFlash, 3, new Vector3(3.5f, 2.5f, 2f)), "TAMA_LaserImpact");
-    private static readonly ShotStyle LasgunV2Style = LasgunStyle with { Muzzle = new(-1.26f, 9.14f, 0f) };
-    private static readonly ShotStyle BolterStyle = new(1.65f, new(-1.3875f, 6.7875f, 0f),
-        BoltBody, BoltLampColour, 45f,
-        new FlashStyle("TAMA_BolterMuzzleFlash", 3, new Vector3(4f, 3.2f, 1.5f)), "TAMA_BolterImpact");
-    private static readonly ShotStyle StillpiercerStyle = new(0.65f, new(-0.96f, 12.15f, 0f),
-        Laser with { Seconds = 0.6f }, new(0.24f, 0.72f, 1f), 45f,
-        new FlashStyle("TAMA_StillpiercerMuzzleFlash", 3, new Vector3(1.7f, 3.4f, 4f)), "TAMA_LaserImpact");
-    private static readonly ShotStyle MeltaStyle = new(0.85f, new(-1.632f, 8.0f, 0f),
-        BoltBody with { Width = 2.2f, Colour = new(3.5f, 1.8f, 0.15f, 0.7f) }, new(1f, 0.55f, 0.08f), 90f,
-        new FlashStyle("TAMA_MeltaBurst", 1, new Vector3(3.5f, 2.6f, 1.45f)));
+    private static readonly Dictionary<string, ShotStyle> Styles = ItemCatalog.Data.Weapons.ToDictionary(
+        pair => pair.Key, pair => CreateStyle(pair.Value));
 
-    private static readonly ShotStyle FlamethrowerStyle = new(0.49f, new(-0.72f, 8.58f, 0f),
-        BoltBody, new(1f, 0.45f, 0.08f), 90f,
-        new FlashStyle("TAMA_FlamethrowerBurst", 1, Vector3.One));
-
-    private static ShotStyle? StyleFor(string? id) => id switch
+    private static ShotStyle CreateStyle(WeaponEntry w)
     {
-        LasgunItems.LasgunId => LasgunStyle,
-        LasgunItems.LasgunV2Id => LasgunV2Style,
-        RifleItems.BolterId => BolterStyle,
-        RifleItems.StillpiercerId => StillpiercerStyle,
-        RifleItems.MeltaGunId => MeltaStyle,
-        RifleItems.FlamethrowerId => FlamethrowerStyle,
-        _ => null
-    };
+        static Vector3 V(float[] v) => new(v[0], v[1], v[2]);
+        var template = w.ProjectileType == "lasgun" ? Laser : BoltBody;
+        var c = w.ProjectileColor;
+        var trail = template with { Width = w.TrailWidth, EndWidth = w.TrailEndWidth, Seconds = w.TrailSeconds,
+            Colour = new(c[0], c[1], c[2], c[3]) };
+        return new(w.RoundsPerSecond, V(w.MuzzleOffset), trail, V(w.LightColor), w.LightRadius,
+            new(w.FlashEffect, w.FlashVariants, V(w.FlashTint)), w.ProjectileType, ItemCatalog.Data.Ammo[w.Ammo].LiveMesh, w.ImpactEffect);
+    }
+
+    private static ShotStyle? StyleFor(string? id) => id == null ? null : Styles.GetValueOrDefault(id);
 
     public void EditData(ModDataContext data)
     {
         CombatMovement.ConfigureShotAnimations(data);
         BolterCarryAnimation.Register(data);
-        LasgunItems.Register(data);
-        RifleItems.Register(data);
+        ItemCatalog.Data.Register(data);
     }
 
     public void Initialize(ModContext context)
     {
+        CatalogAmmunition.Install(context);
         WeaponIcons.Install(context);
         WeaponSounds.Install(context);
         context.Harmony.Patch(
@@ -219,13 +202,15 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ExcludeCustomBolts)));
         context.Harmony.Patch(AccessTools.Method(typeof(CharacterRenderer), nameof(CharacterRenderer.CollectLamps)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(AddBoltLamps)));
+        context.Harmony.Patch(AccessTools.Method(typeof(ProjectileFlight), nameof(ProjectileFlight.Fly)),
+            postfix: new HarmonyMethod(typeof(LasgunMod), nameof(UpdateFlameExposure)));
         InstallShotVisuals(context);
     }
 
     private static void InstallShotVisuals(ModContext context)
     {
         var trails = new List<VisibleTrail>();
-        var flameBursts = new Dictionary<CharacterId, float>();
+        var flameBursts = new Dictionary<CharacterId, (float Left, ShotStyle Style)>();
         var endpoints = new Dictionary<(int Id, CharacterId Shooter), VisualImpact>();
         context.AddProjectileFeed(shots =>
         {
@@ -293,9 +278,9 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             for (int i = 0; i < 16 && PendingShots.TryDequeue(out var shot); i++)
             {
                 var muzzle = EffectAnchor.Bone(shot.Shooter, "Bip01 Prop2", shot.Style.Muzzle);
-                if (shot.Style == FlamethrowerStyle)
+                if (shot.Style.Type == "flamer")
                 {
-                    flameBursts[shot.Shooter] = 2f;
+                    flameBursts[shot.Shooter] = (FlameBurstSeconds, shot.Style);
                     continue;
                 }
                 var position = context.DrawnAt(muzzle) ?? shot.Origin;
@@ -305,7 +290,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                 if (context.HasEffect(effect))
                 {
                     // Flame particles fly along the shot; the other rifles use stationary flashes.
-                    var anchor = EffectAnchor.At(position, shot.Style == MeltaStyle ? AlongShot(shot.Direction) : null);
+                    var anchor = EffectAnchor.At(position, shot.Style.Type == "melta" ? AlongShot(shot.Direction) : null);
                     context.PlayEffect(effect, anchor, seconds: 0.06f, tint: flash.Tint);
                 }
 
@@ -316,13 +301,14 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
 
             foreach (var shooter in flameBursts.Keys.ToArray())
             {
-                var effect = FlamethrowerStyle.Flash.Effect;
+                var (remaining, flameStyle) = flameBursts[shooter];
+                var effect = flameStyle.Flash.Effect;
                 var anchor = EffectAnchor.Tracked($"flame-{shooter}", Vector3.Zero);
-                var offset = FlamethrowerStyle.Muzzle;
+                var offset = flameStyle.Muzzle;
                 var tip = context.DrawnAt(EffectAnchor.Bone(shooter, "Bip01 Prop2", offset));
                 var rear = context.DrawnAt(EffectAnchor.Bone(shooter, "Bip01 Prop2", offset - Vector3.UnitY));
-                float left = flameBursts[shooter] - (frame.Paused ? 0f : (float)(frame.Seconds * frame.Speed));
-                if (left <= 0 || !RifleAims.TryGetValue(shooter, out var aim) || !aim.HipFire ||
+                float left = remaining - (frame.Paused ? 0f : (float)(frame.Seconds * frame.Speed));
+                if (left <= 0 || !RifleAims.TryGetValue(shooter, out var aim) || StyleFor(aim.Weapon) != flameStyle ||
                     tip is not { } nozzle || rear is not { } basePoint || Vector3.DistanceSquared(nozzle, basePoint) < 0.0001f)
                 {
                     context.StopEffect(effect, anchor);
@@ -330,13 +316,13 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
                     continue;
                 }
                 // Move the emitter with the nozzle while previously emitted smoke drifts in world space.
-                flameBursts[shooter] = left;
+                flameBursts[shooter] = (left, flameStyle);
                 var direction = Vector3.Normalize(nozzle - basePoint);
                 context.KeepEffect(effect, EffectAnchor.Tracked($"flame-{shooter}", nozzle,
                     AlongShot(direction)), seconds: 0.12f);
                 // Let the light travel into the flame as the first particles leave the nozzle.
-                float lightDistance = Math.Min(48f, (2f - left) * 165f);
-                BoltLamps.Add(CreateShotLight(nozzle + direction * lightDistance, FlamethrowerStyle,
+                float lightDistance = Math.Min(48f, (FlameBurstSeconds - left) * 165f);
+                BoltLamps.Add(CreateShotLight(nozzle + direction * lightDistance, flameStyle,
                     $"TAMA/flame/{shooter.Slot}/{shooter.Generation}"));
             }
 
@@ -424,27 +410,33 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
             var aim = world.Characters.Previous[shot.Target].Position +
                 Vector3.UnitY * CombatSystem.AimHeightOf(world.Characters.Cold(shot.Target));
             float aimDistance = Math.Max(1f, Vector3.Dot(aim - shot.Position, shot.Direction));
+            if (style.Type == "flamer")
+                StartFlameExposure(world, shooter, shot);
             PendingShots.Enqueue(new VisualShot(shot.Id, shooter, shot.Position, shot.Direction, aimDistance, shot.Speed, style));
             while (PendingShots.Count > 16) PendingShots.TryDequeue(out _);
         }
         flight.Add(shot);
-        if (weaponId is not (RifleItems.MeltaGunId or RifleItems.FlamethrowerId)) return;
+        if (StyleFor(weaponId)?.Type is not ("melta" or "flamer")) return;
 
         // The engine consumes one charge and fires the center pulse. Add six more on the cone rim.
-        for (int index = 0; index < 6; index++)
+        for (int index = 0; index < ItemCatalog.Data.Effects.ConeExtraProjectiles; index++)
         {
             var pulse = shot;
             pulse.Id = flight.NextId();
-            pulse.Direction = RangedFormulas.Deviate(shot.Direction, 13f, index / 6f);
+            pulse.Direction = RangedFormulas.Deviate(shot.Direction, ItemCatalog.Data.Effects.ConeHalfAngleDegrees, (float)index / ItemCatalog.Data.Effects.ConeExtraProjectiles);
             flight.Add(pulse);
         }
     }
 
     private static bool IsBolterTracer(in Projectile p) => IsBolterMesh(p.Mesh);
 
-    private static bool IsBolterMesh(string mesh) =>
-        string.Equals(Path.GetFileName(mesh), Path.GetFileName(RifleItems.BolterTracerMesh),
-            StringComparison.OrdinalIgnoreCase);
+    private static readonly HashSet<string> BolterMeshes = ItemCatalog.Data.Weapons.Values
+        .Where(w => w.ProjectileType == "bolter")
+        .SelectMany(w => (w.AlternateAmmo ?? []).Prepend(w.Ammo))
+        .Select(id => ItemCatalog.Data.Ammo[id].LiveMesh)
+        .OfType<string>().Select(path => Path.GetFileName(path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsBolterMesh(string mesh) => BolterMeshes.Contains(Path.GetFileName(mesh));
 
     private static bool AllowEmbeddedBolt(in Projectile p) => !IsBolterTracer(p);
 

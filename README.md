@@ -16,7 +16,7 @@ Right-click the ground once to reposition selected fighters while they face and 
 
 The standalone Lasgun uses the supplied OBJ, converted to an Ogre mesh with its base-color texture. It loads 100 shots per cell and prefers the standard Lasgun Power Cell. The draft Lasgun Overcharge Cell deals 25% more damage at 20% shorter range. Find all three items in the Meitou debug item catalog. Vendor stock and crafting recipes are pending.
 
-**Lasgun V2** is a separate item in the debug catalog with the same stats, ammunition, and firing behavior as the Lasgun. It uses the supplied alternate FBX model and its own inventory icon.
+**Lasgun V2** is a separate item in the debug catalog with dedicated Lasgun V2 Power Cells and Lasgun V2 Overcharge Cells and the same firing behavior as the Lasgun. It uses the supplied alternate FBX model and its own inventory icon.
 
 The Bolter fires heavy slugs with a short yellow tracer. A Bolter Slug Drum loads 60 shots, fired individually at up to 1.65 shots per simulation second after aiming. The Stillpiercer is a long-range precision laser rifle with a longer red tracer. A Stillpiercer Focus Cell loads six shots, fired at up to 0.65 shots per simulation second. Its projectile is faster than the Bolter's and slower than the Lasgun's. All three rifles use the same tracer rendering method. Both rifles and their ammo are available in the debug item catalog.
 
@@ -72,4 +72,22 @@ Weapon Animations - https://www.fab.com/listings/509f8c0a-3eb8-46cb-bda9-3cf1a48
 Blaster rifle - "E-11 Blaster Rifle - Star Wars" (https://skfb.ly/opxpY) by Quiznos323 is licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/).  
 Autogun - "Warhammer 40.000 Autogun" (https://skfb.ly/oUYwL) by TaurWing is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
 Flamethrower - "Flamethrower Low Poly" (https://skfb.ly/orCTI) by Shaz is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+dc-17 blaster pistol - "dc-17 blaster pistol" (https://skfb.ly/onVyp) by Dagustna is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).  
+RG4D Blaster Pistol - "RG4D Blaster Pistol - Star Wars" (https://skfb.ly/6TFpM) by ForkyForklift is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+## Editing weapons and ammunition
+
+Edit `catalog.json` before compiling TAMA. The assembly embeds this file. Each primary or alternate ammo ID belongs to one weapon. The RG4D and DC-15A each take their own Power Pack, and the Flamethrower takes a Flamethrower Fuel Tank. Add entries under `weapons` and `ammo` using unique, stable FCS IDs. Put each weapon's files directly inside its own folder under `mod/`. Asset paths are relative to that directory, for example `RG4D/RG4D-icon.png`.
+
+| Group | Editable fields |
+| --- | --- |
+| Both item types | Name, description, PNG icon, inventory width and height in cells, weight in kg, value |
+| Weapon assets | Mesh, optional material ID and texture, aim pose (rifle, hip, pistol), carry pose (lowReady, pistol), muzzle offset in attachment-local coordinates |
+| Weapon combat | Minimum and maximum base damage, range, projectile speed, spread in degrees, perfect accuracy skill, high-quality value, magazine capacity in shots, charges per shot, primary and alternate ammo IDs |
+| Weapon timing | Rounds per second, burst size (zero disables bursts), pause after each burst in seconds, fastest and slowest reload in seconds, instant reload toggle |
+| Weapon visuals | Projectile type (bolter, lasgun, flamer, melta), trail start and end widths, lifetime in seconds, projectile RGBA, light RGB and radius, flash effect, variant count and RGB tint, optional impact effect |
+| Weapon audio | Firing WAV paths selected randomly per shot, optional reload WAV played when the magazine is filled |
+| Ammo | Inventory stack limit, backpack stack limit (null inherits the bag bonus), charges per unit, damage and range multipliers, optional live projectile mesh |
+| Shared effects | Firing pitch variation in cents (down, neutral, up), flame burst duration, flame radius growth per unit of distance, burning per second, extra cone projectiles and cone half-angle in degrees |
+
+Damage, range, projectile speed and spread each take two values for the low and high weapon quality endpoints. A reload transfers up to the magazine capacity from the carried ammo. For example, a 100-charge RG4D Power Pack can supply six full 16-shot RG4D magazines and four more shots. Existing saved ammo instances retain their serialized charges.

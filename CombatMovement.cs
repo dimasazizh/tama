@@ -103,6 +103,15 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
             return;
         }
 
+        // During a retreat the host can still report combat stance and omit the travel torso layer.
+        if (stance.Combat && MathF.Abs(speed) >= AnimationSystem.MovingSpeed &&
+            BolterCarryAnimation.IsPistolCarry(__instance.Library, technique))
+        {
+            var travel = stance with { Combat = false, Right = HandHold.Empty };
+            __instance.Library.Movement(AnimationArea.Upper, MathF.Abs(speed), travel, upper);
+            lower.AddRange(upper);
+        }
+
         if (!stance.Combat || !cold.RangedCombatMode || cold.Fighter?.Crossbow is null ||
             legsShare <= 0f || MathF.Abs(speed) < AnimationSystem.MovingSpeed) return;
 

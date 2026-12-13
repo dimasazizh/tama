@@ -9,13 +9,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Meitou.References" Version="0.27.0" />
-    <None Update="mod/*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Filename)%(Extension)" />
-    <None Update="mod/Lasgun/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Lasgun/%(Filename)%(Extension)" />
-    <None Update="mod/LasgunV2/*" CopyToOutputDirectory="PreserveNewest" TargetPath="LasgunV2/%(Filename)%(Extension)" />
-    <None Update="mod/Bolter/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Bolter/%(Filename)%(Extension)" />
-    <None Update="mod/Bolter/tama-fixed-rifle-female.skeleton" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
-    <None Update="mod/Stillpiercer/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Stillpiercer/%(Filename)%(Extension)" />
-    <None Update="mod/Flamethrower/*" CopyToOutputDirectory="PreserveNewest" TargetPath="Flamethrower/%(Filename)%(Extension)" />
-    <None Update="mod/MeltaGun/*" CopyToOutputDirectory="PreserveNewest" TargetPath="MeltaGun/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="catalog.json" LogicalName="TAMA.catalog.json" />
+    <None Remove="mod/**/*" />
+    <None Include="mod/**/*" Exclude="mod/Bolter/tama-fixed-rifle-female.skeleton"
+          CopyToOutputDirectory="PreserveNewest" TargetPath="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

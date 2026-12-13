@@ -18,7 +18,11 @@ internal static class BolterCarryAnimation
     private const string FileId = "14-TAMA.mod";
     private const string Skeleton = "Bolter/tama-bolter-carry-female.skeleton";
     internal const string ClipName = "tama_bolter_lowready_female";
-    internal static bool IsAimClip(string name) => name is "aimshoot" or "tama_aim_moving";
+    internal static bool IsAimClip(string name) => name is "aimshoot" or "tama_aim_moving" or "tama_pistol_aim";
+    private const string PistolFileId = "56-TAMA.mod";
+    private const string PistolCarryId = "58-TAMA.mod";
+    private const double PistolCarrySeconds = 2.5;
+    private const string PistolAimId = "57-TAMA.mod";
     private const string StandingLegsClip = "tama_aim_legs_idle";
     private const string StandingLegsId = "27-TAMA.mod";
     private const string CombatLayersFileId = "26-TAMA.mod";
@@ -80,6 +84,7 @@ internal static class BolterCarryAnimation
             if (hasCombatGaits)
             {
                 edit.References["animation files"].Add(new(CombatLayersFileId, 0, 0, 0));
+                edit.References["animation files"].Add(new(PistolFileId, 0, 0, 0));
             }
         }
     }
@@ -99,6 +104,11 @@ internal static class BolterCarryAnimation
         carry.Bools["loop"] = true;
         carry.Bools["override L arm"] = true;
         carry.Bools["override R arm"] = true;
+        var pistolFile = data.Add(PistolFileId, FcsRecordType.AnimationFile, "TAMA pistol grip");
+        pistolFile.Filenames["male animation"] = "RG4D/pistol-male.skeleton";
+        pistolFile.Filenames["female animation"] = "RG4D/pistol-female.skeleton";
+        RegisterAim(data, PistolCarryId, "tama_pistol_carry", "overlay", overrideLeftArm: false);
+        RegisterAim(data, PistolAimId, "tama_pistol_aim", "upper");
         RegisterAim(data, DodgeGripId, DodgeGripClip, "overlay");
         RegisterAim(data, CombatAimId, "tama_aim_moving", "upper");
         var idle = data.Add(StandingLegsId, FcsRecordType.Animation, StandingLegsClip);
@@ -125,13 +135,13 @@ internal static class BolterCarryAnimation
         return true;
     }
 
-    private static void RegisterAim(ModDataContext data, string id, string clip, string layer)
+    private static void RegisterAim(ModDataContext data, string id, string clip, string layer, bool overrideLeftArm = true)
     {
         var aim = data.Add(id, FcsRecordType.Animation, clip);
         aim.Ints["category"] = AnimationLibrary.RangedCategory;
         aim.Strings["anim name"] = clip;
         aim.Strings["layer"] = layer;
-        aim.Bools["override L arm"] = true;
+        aim.Bools["override L arm"] = overrideLeftArm;
         aim.Bools["override R arm"] = true;
     }
 
@@ -149,9 +159,7 @@ internal static class BolterCarryAnimation
             postfix: new HarmonyMethod(typeof(BolterCarryAnimation), nameof(ShowTravelRifle)));
     }
 
-    internal static bool HasModRifle(CharacterCold cold) => cold.Fighter?.Crossbow?.Data.StringId is
-        LasgunItems.LasgunId or LasgunItems.LasgunV2Id or RifleItems.BolterId or
-        RifleItems.StillpiercerId or RifleItems.MeltaGunId or RifleItems.FlamethrowerId;
+    internal static bool HasModRifle(CharacterCold cold) => ItemCatalog.Weapon(cold.Fighter?.Crossbow?.Data.StringId) != null;
 
     internal static bool RifleInHands(CharacterCold cold) =>
         cold.DrawnWeapon == HandHold.OfCategory((int)WeaponCategory.Bow).Weapon;
@@ -227,7 +235,7 @@ internal static class BolterCarryAnimation
 
         // AddArmOverlay runs after the technique is appended and can override its hands with a pain hold.
         foreach (var (index, weight) in wanted)
-            if (weight > 0 && __instance.Library.Definitions[index].Id is (CombatAimId or CombatCarryId)) return false;
+            if (weight > 0 && __instance.Library.Definitions[index].Id is (CombatAimId or CombatCarryId or PistolAimId or PistolCarryId)) return false;
         return true;
     }
 
@@ -279,8 +287,13 @@ internal static class BolterCarryAnimation
                 float speed = tickSeconds > 0 ? travel.Length() / tickSeconds : 0f;
                 // Contact pushes move the body even when the shooter is standing still.
                 speed = MathF.Min(speed, new Vector2(hot.Velocity.X, hot.Velocity.Z).Length());
-                bool hipFire = cold.Fighter?.Crossbow?.Data.StringId == RifleItems.FlamethrowerId;
-                int aim = __instance.Library.IndexOfRecord(hipFire ? CombatCarryId : CombatAimId);
+                string aimId = ItemCatalog.Weapon(cold.Fighter?.Crossbow?.Data.StringId)?.AimPose switch
+                {
+                    "hip" => CombatCarryId,
+                    "pistol" => PistolAimId,
+                    _ => CombatAimId
+                };
+                int aim = __instance.Library.IndexOfRecord(aimId);
                 if (aim >= 0 && (__instance.Rigs is null || cold.Appearance is { } look &&
                     __instance.Rigs.Plays(look, __instance.Library.Definitions[aim].Name)))
                 {
@@ -332,21 +345,25 @@ internal static class BolterCarryAnimation
     private static void ApplyCarry(AnimationSystem system, World world, CharacterId id, CharacterCold cold,
         bool bolterCarry, ref CombatView view)
     {
-        int clip = system.Library.IndexOfRecord(bolterCarry ? CombatCarryId : AnimationId);
+        bool pistol = ItemCatalog.Weapon(cold.Fighter?.Crossbow?.Data.StringId)?.CarryPose == "pistol";
+        int clip = system.Library.IndexOfRecord(pistol ? PistolCarryId : bolterCarry ? CombatCarryId : AnimationId);
         if (clip < 0 || (system.Rigs is { } rigs &&
             !rigs.Plays(cold.Appearance!, system.Library.Definitions[clip].Name))) return;
 
         LasgunMod.ClearRifleAim(id);
         double elapsed = world.Tick * (double)world.TickSeconds;
-        double duration = bolterCarry ? CombatCarrySeconds : LoopSeconds;
+        double duration = pistol ? PistolCarrySeconds : bolterCarry ? CombatCarrySeconds : LoopSeconds;
         view = view with { Technique = clip, Progress = (float)(elapsed % duration / duration), PlayRate = 1f };
     }
+
+    internal static bool IsPistolCarry(AnimationLibrary library, int technique) =>
+        technique >= 0 && library.Definitions[technique].Id == PistolCarryId;
 
     internal static void ClearDefaultArmSwing(AnimationLibrary library, int technique,
         List<(int Index, float Weight)> lower, List<(int Index, float Weight)> upper)
     {
         if (technique < 0 || upper.Count == 0 ||
-            library.Definitions[technique].Id is not (AnimationId or CombatAimId)) return;
+            library.Definitions[technique].Id is not (AnimationId or CombatAimId or PistolAimId)) return;
 
         // PickGait appends its default upper-body clips after the legs.
         lower.RemoveRange(lower.Count - upper.Count, upper.Count);

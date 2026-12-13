@@ -1,0 +1,13 @@
+material TAMA/DC15A/DC_15a
+{
+    technique
+    {
+        pass
+        {
+            texture_unit diffuseMap
+            {
+                texture DC_15a.dds
+            }
+        }
+    }
+}

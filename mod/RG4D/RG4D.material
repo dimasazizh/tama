@@ -1,0 +1,27 @@
+material TAMA/RG4D/rg4d_mag
+{
+    technique
+    {
+        pass
+        {
+            texture_unit diffuseMap
+            {
+                texture rg4d_mag.dds
+            }
+        }
+    }
+}
+
+material TAMA/RG4D/rg4d
+{
+    technique
+    {
+        pass
+        {
+            texture_unit diffuseMap
+            {
+                texture rg4d.dds
+            }
+        }
+    }
+}

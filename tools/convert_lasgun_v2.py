@@ -27,8 +27,8 @@ class Node:
 
 def read_fbx(path):
     data = path.read_bytes()
-    if not data.startswith(b"Kaydara FBX Binary  \x00\x1a\x00") or unpack_from("<I", data, 23)[0] != 7400:
-        raise ValueError("Expected a binary FBX 7.4 reference")
+    if not data.startswith(b"Kaydara FBX Binary  \x00\x1a\x00") or unpack_from("<I", data, 23)[0] not in (7300, 7400):
+        raise ValueError("Expected a binary FBX 7.3 or 7.4 reference")
 
     scalar_types = {"C": "?", "Y": "h", "I": "i", "F": "f", "D": "d", "L": "q"}
     array_types = {"b": "?", "c": "b", "i": "i", "l": "q", "f": "f", "d": "d"}

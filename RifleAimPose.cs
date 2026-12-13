@@ -12,7 +12,10 @@ namespace TAMA;
 
 public sealed partial class LasgunMod
 {
-    private readonly record struct RifleAim(Vector3 Point, Vector3 Muzzle, bool IsBolter, bool HipFire);
+    private readonly record struct RifleAim(Vector3 Point, Vector3 Muzzle, string? Weapon)
+    {
+        public bool HipFire => ItemCatalog.Weapon(Weapon)?.AimPose == "hip";
+    }
     private static readonly ConcurrentDictionary<CharacterId, RifleAim> RifleAims = new();
 
     private static void InstallRifleAim(ModContext context)
@@ -41,7 +44,7 @@ public sealed partial class LasgunMod
         var table = world.Characters;
         var target = table.Previous[targetSlot].Position;
         RifleAims[id] = new RifleAim(target + Vector3.UnitY * CombatSystem.AimHeightOf(table.Cold(targetSlot)),
-            style.Muzzle, weapon == RifleItems.BolterId, weapon == RifleItems.FlamethrowerId);
+            style.Muzzle, weapon);
     }
 
     private static void ClearInactiveAim(World world, int i, ref CombatSlot s, bool fighting)
@@ -137,27 +140,28 @@ public sealed partial class LasgunMod
             var muzzle = scratch.TagTransform(rifle, Matrix4x4.CreateTranslation(aim.Muzzle)).Translation;
             var target = Vector3.Transform(aim.Point, modelFromWorld);
             float blend = Math.Clamp(aimWeight, 0f, 1f) * (1f - Math.Clamp(carryWeight, 0f, 1f));
-            if (aim.IsBolter || aim.HipFire || dodgeGrip)
+            if (aim.Weapon == RifleItems.BolterId || aim.HipFire || dodgeGrip)
             {
                 // Rotate both arms around the shoulder line without bending the chest.
-                if (rig.Handle("Bip01 L Clavicle") is { } leftShoulder &&
-                    rig.Handle("Bip01 R Clavicle") is { } rightShoulder)
+                // Hip aiming starts at the upper arms so the clavicles stay attached to the animated torso.
+                if (rig.Handle(aim.HipFire ? "Bip01 L UpperArm" : "Bip01 L Clavicle") is { } leftShoulder &&
+                    rig.Handle(aim.HipFire ? "Bip01 R UpperArm" : "Bip01 R Clavicle") is { } rightShoulder)
                 {
                     var shoulderPivot = (scratch.DerivedPosition[leftShoulder] + scratch.DerivedPosition[rightShoulder]) * 0.5f;
-                    var gripPivot = aim.HipFire ? scratch.DerivedPosition[rifle] : shoulderPivot;
-                    var aimTurn = LimitedAimTurn(bore, muzzle, gripPivot, target, aim.HipFire ? 65f : 35f, blend);
+                    var aimTurn = LimitedAimTurn(bore, muzzle, shoulderPivot, target, aim.HipFire ? 65f : 35f, blend);
                     TurnRifleSubtree(scratch, skin, leftShoulder, rightShoulder,
-                        aimTurn, rifle, gripPivot);
+                        aimTurn, rifle, shoulderPivot);
                 }
             }
             else
             {
-                turn = LimitedAimTurn(bore, muzzle, pivot, target, 20f, blend) * turn;
+                turn = LimitedAimTurn(bore, muzzle, pivot, target, ItemCatalog.Weapon(aim.Weapon)?.AimPose == "pistol" ? 75f : 20f, blend) * turn;
             }
         }
 
         if (turn != Quaternion.Identity)
             TurnRifleSubtree(scratch, skin, chest, rifle, turn);
+
     }
 
     private static void TurnRifleSubtree(PoseScratch scratch, Span<Matrix4x4> skin, int root, int secondRoot,
