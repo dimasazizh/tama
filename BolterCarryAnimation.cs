@@ -275,6 +275,13 @@ internal static class BolterCarryAnimation
                 else LasgunMod.ClearRifleAim(id);
                 return;
             }
+            if (combat.RangedPoseOf(id, world.Tick, tickSeconds) is { Pose: RangedPose.Reload })
+            {
+                // The native combat view already selected the crossbow reload clip and its progress.
+                CombatGaits.Remove(cold);
+                LasgunMod.ClearRifleAim(id);
+                return;
+            }
         }
         if (IsAttackingWithRifle(cold, hot) && combat is not null)
         {

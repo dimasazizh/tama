@@ -562,7 +562,7 @@
       "impactEffect": "TAMA_LaserImpact",
       "burstSize": 0,
       "burstPause": 0,
-      "instantReload": true
+      "instantReload": false
     },
     "9-TAMA.mod": {
       "name": "Lasgun V2",
@@ -646,7 +646,7 @@
       "impactEffect": "TAMA_LaserImpact",
       "burstSize": 0,
       "burstPause": 0,
-      "instantReload": true
+      "instantReload": false
     }
   },
   "ammo": {

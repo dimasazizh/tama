@@ -91,6 +91,7 @@ public sealed partial class LasgunMod
     private static bool FireInterrupted(CombatSystem combat, World world, CharacterCold cold, in CombatSlot state)
     {
         if (!BolterCarryAnimation.HasModRifle(cold) && !ForcedRangedMode.Active(cold)) return false;
+        if (state.ReloadLeft > 0 && state.RangedState == (byte)RangedStates.Reloading) return true;
         // EndReaction clears ReactTech on the dodge recovery tick before TickRanged runs.
         if (state.ReactTech >= 0 && combat.Techniques[state.ReactTech].IsDodge) return true;
         return world.Tick < state.StunUntil || state.HitTick >= 0 &&

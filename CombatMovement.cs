@@ -5,6 +5,7 @@ using HarmonyLib;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Game;
+using Meitou.Game.Host;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
@@ -128,9 +129,16 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         legs = upper.Count;
     }
 
+    // Release 0.27 exposes Session as a field. Nightlies expose the active client session via a getter.
+    private static readonly System.Reflection.PropertyInfo? SessionProperty = AccessTools.Property(typeof(PlayerInterface), "Session");
+    private static readonly System.Reflection.FieldInfo? SessionField = SessionProperty == null
+        ? AccessTools.Field(typeof(PlayerInterface), "Session") : null;
+
     private static bool MarkPlayerMove(PlayerInterface __instance, Vector3 target, bool queued)
     {
-        var world = __instance.Session.World;
+        var activeSession = SessionProperty?.GetValue(__instance) ?? SessionField?.GetValue(__instance);
+        if (activeSession is not WorldSession session) return true;
+        var world = session.World;
         var gesture = Gestures.GetValue(__instance, _ => new MoveGesture());
         if (queued || world.Player.InstantMove)
         {

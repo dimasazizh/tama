@@ -177,6 +177,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     {
         CatalogAmmunition.Install(context);
         WeaponIcons.Install(context);
+        AmmoHud.Install(context);
         WeaponSounds.Install(context);
         context.Harmony.Patch(
             AccessTools.Method(typeof(CombatSystem), "ApplyFire"),

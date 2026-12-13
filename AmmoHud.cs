@@ -1,0 +1,145 @@
+using System.Numerics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using Meitou.Data.Ui;
+using Meitou.Game;
+using Meitou.Game.Rendering.Ui;
+using Meitou.Modding;
+using Meitou.Simulation;
+
+namespace TAMA;
+
+internal static class AmmoHud
+{
+    private sealed class Readout
+    {
+        public WeaponEntry? Weapon;
+        public int Reserve;
+    }
+
+    // Tie the counts to the published frame. The renderer never reads the simulation's live inventory.
+    private static readonly ConditionalWeakTable<CharacterSnapshot, Readout> Readouts = new();
+    private static string modFolder = "";
+
+    // These native renderer types were added after the 0.27 reference package.
+    private sealed class NativeHud(Type composer, Type host, Type dock, Type canvas, Type renderer, Type textures, object options, string modId)
+    {
+        internal readonly object Options = options;
+        internal readonly string ModId = modId;
+        internal readonly MethodInfo RegisterDock = AccessTools.Method(host, "RegisterDock");
+        internal readonly FieldInfo Canvas = AccessTools.Field(composer, "_canvas");
+        internal readonly PropertyInfo Host = AccessTools.Property(composer, "ModHost");
+        internal readonly PropertyInfo Docks = AccessTools.Property(host, "Docks");
+        internal readonly PropertyInfo FullId = AccessTools.Property(dock, "FullId");
+        internal readonly PropertyInfo Bounds = AccessTools.Property(dock, "LastBounds");
+        internal readonly MethodInfo Renderer = AccessTools.PropertyGetter(canvas, "Renderer");
+        internal readonly MethodInfo Text = AccessTools.Method(renderer, "DrawText");
+        internal readonly MethodInfo Image = AccessTools.Method(renderer, "RotatedTexture");
+        internal readonly PropertyInfo Textures = AccessTools.Property(typeof(PlayerInterface), "UiTextures");
+        internal readonly MethodInfo Sample = AccessTools.Method(textures, "TryGetTextureSampled");
+    }
+
+    private const string DockId = "weapon-ammo";
+    private const float Width = 220f;
+    private const float Height = 74f;
+    private static NativeHud? native;
+    private static object? currentComposer, registeredDock, renderer;
+    private static PlayerInterface? currentPlayer;
+
+    internal static void Install(ModContext context)
+    {
+        var game = typeof(PlayerInterface).Assembly;
+        if (game.GetType("Meitou.Game.Ui.Hud.HudComposer") is not { } composer) return;
+        var host = AccessTools.Property(composer, "ModHost").PropertyType;
+        var optionsType = AccessTools.Method(host, "RegisterDock").GetParameters()[2].ParameterType;
+        var anchor = Enum.Parse(optionsType.GetProperty("Anchor")!.PropertyType, "BottomRight");
+        var options = Activator.CreateInstance(optionsType, "Weapon ammo", Width, Height, anchor, -16f, -270f, false)!;
+        var dock = AccessTools.Property(host, "Docks").PropertyType.GetGenericArguments()[0];
+        var canvas = AccessTools.Field(composer, "_canvas").FieldType;
+        native = new NativeHud(composer, host, dock, canvas, AccessTools.Property(canvas, "Renderer").PropertyType,
+            AccessTools.Property(typeof(PlayerInterface), "UiTextures").PropertyType, options, context.Id);
+        modFolder = context.Folder;
+
+        context.Harmony.Patch(AccessTools.Method(typeof(World), "FillIdentity"),
+            postfix: new HarmonyMethod(typeof(AmmoHud), nameof(Publish)));
+        context.Harmony.Patch(AccessTools.Method(composer, "DrawHudLayer"),
+            prefix: new HarmonyMethod(typeof(AmmoHud), nameof(BeginHud)));
+    }
+
+    private static void BeginHud(object __instance, PlayerInterface player)
+    {
+        var hud = native!;
+        currentPlayer = player;
+        if (ReferenceEquals(__instance, currentComposer) && registeredDock != null) return;
+        currentComposer = __instance;
+        // Creating the UI painter can replace the host that received startup registrations.
+        // Register on the host that will actually draw this frame and populate the layout editor.
+        var host = hud.Host.GetValue(__instance)!;
+        var docks = (System.Collections.IEnumerable)hud.Docks.GetValue(host)!;
+        string fullId = $"{hud.ModId}:{DockId}";
+        object? FindDock() => docks.Cast<object>().FirstOrDefault(d => fullId.Equals(hud.FullId.GetValue(d)));
+        registeredDock = FindDock();
+        if (registeredDock == null)
+        {
+            Action<object, object> draw = Draw;
+            hud.RegisterDock.Invoke(host, [hud.ModId, DockId, hud.Options, draw]);
+            registeredDock = FindDock() ?? throw new InvalidOperationException($"HUD host did not register {fullId}.");
+        }
+        renderer = hud.Renderer.Invoke(hud.Canvas.GetValue(__instance), null);
+    }
+
+    private static void Publish(World __instance, CharacterSnapshot s, int i)
+    {
+        var cold = __instance.Characters.Cold(i);
+        var weapon = ItemCatalog.Weapon(cold?.Fighter?.Crossbow?.Data.StringId);
+        if (weapon == null || cold?.IsPlayer != true)
+        {
+            Readouts.Remove(s);
+            return;
+        }
+        var view = Readouts.GetOrCreateValue(s);
+        view.Weapon = weapon;
+        view.Reserve = 0;
+        if (cold.Inventory == null) return;
+        int Shots(string id)
+        {
+            int charges = 0;
+            foreach (var item in cold.Inventory.Searched(false))
+                if (item.Record == id)
+                    charges += (int)item.Charges + (item.Quantity - 1) * Math.Max(1, (int)item.MaxCharges);
+            return charges / weapon.ChargesPerShot;
+        }
+        view.Reserve = Shots(weapon.Ammo);
+        if (weapon.AlternateAmmo != null)
+            foreach (var id in weapon.AlternateAmmo) view.Reserve += Shots(id);
+    }
+
+    private static void Draw(object frame, object canvas)
+    {
+        var hud = native!;
+        if (registeredDock == null || currentPlayer is not { } player) return;
+        var card = (UiRect)hud.Bounds.GetValue(registeredDock)!;
+        float scale = card.Width / Width;
+        void Text(string label, float x, float y, float size) =>
+            hud.Text.Invoke(renderer, [label, card.X + x * scale, card.Y + y * scale, size * scale, Vector4.One, 0f, false]);
+        if (player.Selected().FirstOrDefault() is not { } lead || !Readouts.TryGetValue(lead, out var view)
+            || view.Weapon is not { } weapon)
+        {
+            Text("No ranged weapon selected", 10, 24, 14);
+            return;
+        }
+        Text(weapon.Name, 10, 6, 15);
+        Text($"{lead.CrossbowShots} / {view.Reserve}", 99, 35, 20);
+
+        var textures = hud.Textures.GetValue(player);
+        if (textures == null) return;
+        var key = UiPainter.IconTexture(Path.Combine(modFolder, weapon.Icon));
+        if (hud.Sample.Invoke(textures, [key]) is not ITuple sample) return;
+        int width = (int)sample[1]!, height = (int)sample[2]!;
+        float fit = Math.Min(80f / width, 39f / height);
+        var icon = new UiRect(card.X + (50 - width * fit / 2) * scale, card.Y + (48 - height * fit / 2) * scale,
+            width * fit * scale, height * fit * scale);
+        hud.Image.Invoke(renderer, [sample[0], icon, new Vector4(0, 0, 1, 1), 0f, Vector4.One, false]);
+    }
+}

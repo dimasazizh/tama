@@ -75,6 +75,12 @@ Flamethrower - "Flamethrower Low Poly" (https://skfb.ly/orCTI) by Shaz is licens
 Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
 dc-17 blaster pistol - "dc-17 blaster pistol" (https://skfb.ly/onVyp) by Dagustna is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).  
 RG4D Blaster Pistol - "RG4D Blaster Pistol - Star Wars" (https://skfb.ly/6TFpM) by ForkyForklift is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+## Ammo HUD and reloading
+
+With the nightly native Meitou HUD enabled, selecting a character equipped with a TAMA ranged weapon shows its name and icon above the command panel. In **Edit HUD Layout**, drag **Weapon ammo** to move it independently of the command panel. Meitou saves its placement with the layout. The counter reads **loaded shots / reserve shots**. Reserve includes compatible primary and alternate ammunition in the character's inventory and worn backpack. A partially used cell contributes its remaining charges.
+
+The stocked weapons use the crossbow reload animation and their configured reload times. Firing resumes after the reload completes if the character is still attacking.
+
 ## Editing weapons and ammunition
 
 Edit `catalog.json` before compiling TAMA. The assembly embeds this file. Each primary or alternate ammo ID belongs to one weapon. The RG4D and DC-15A each take their own Power Pack, and the Flamethrower takes a Flamethrower Fuel Tank. Add entries under `weapons` and `ammo` using unique, stable FCS IDs. Put each weapon's files directly inside its own folder under `mod/`. Asset paths are relative to that directory, for example `RG4D/RG4D-icon.png`.
