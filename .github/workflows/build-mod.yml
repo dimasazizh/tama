@@ -34,13 +34,9 @@ jobs:
           $manifest = Get-Content -LiteralPath 'mod/meitou.json' -Raw | ConvertFrom-Json
           $version = ([string]$env:REQUESTED_VERSION).Trim()
           if (!$version) { $version = $manifest.version }
-          if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
-            throw 'Enter a three-part mod version such as 0.3.0.'
-          }
-
-          $output = Join-Path $env:RUNNER_TEMP 'tama-build'
-          dotnet build 'TAMA.csproj' --configuration Release --output $output --nologo "-p:Version=$version"
-          if ($LASTEXITCODE -ne 0) { throw 'TAMA compilation failed.' }
+          $buildRoot = Join-Path $env:RUNNER_TEMP 'tama-build'
+          ./build.ps1 -Version $version -OutputRoot $buildRoot
+          $output = Join-Path $buildRoot "$version/TAMA"
 
           $stage = Join-Path $env:RUNNER_TEMP 'tama-package/TAMA'
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
@@ -53,8 +49,6 @@ jobs:
             Copy-Item -LiteralPath (Join-Path $output $file) -Destination $destination
           }
 
-          $manifest.version = $version
-          $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stage 'meitou.json') -Encoding utf8
           $zipPath = Join-Path $env:RUNNER_TEMP "TAMA-$version.zip"
           Compress-Archive -LiteralPath $stage -DestinationPath $zipPath -CompressionLevel Optimal -Force
           $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)

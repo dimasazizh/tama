@@ -2,10 +2,14 @@
 param(
     [string]$Version,
     [switch]$Zip,
-    [switch]$Deploy
+    [switch]$Deploy,
+    [string]$OutputRoot
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
+    $OutputRoot = Join-Path $PSScriptRoot 'bin/Release'
+}
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'mod/meitou.json') -Raw | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = $manifest.version
@@ -14,9 +18,14 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
     throw 'Use a three-part version such as 0.2.0.'
 }
 
-$release = Join-Path $PSScriptRoot "bin/Release/$Version"
-$mod = Join-Path $release 'TAMA'
 $project = Join-Path $PSScriptRoot 'TAMA.csproj'
+$projectXml = [xml](Get-Content -LiteralPath $project -Raw)
+$reference = $projectXml.SelectSingleNode('//PackageReference[@Include="Meitou.References"]').Version
+if ($manifest.gameVersion -ne ">=$reference") {
+    throw "The manifest minimum ($($manifest.gameVersion)) must match the Meitou.References baseline (>=$reference)."
+}
+$release = Join-Path $OutputRoot $Version
+$mod = Join-Path $release 'TAMA'
 dotnet build $project --configuration Release --output $mod --nologo "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) {
     throw "The Release build failed with exit code $LASTEXITCODE."
