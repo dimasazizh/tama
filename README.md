@@ -59,22 +59,6 @@ $destination = 'kenshi install folder\mods\TAMA'
    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1 -Zip
    ```
 
-## Credits
-Lasgun - "Lasgun" (https://skfb.ly/6VCDq) by D3 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Bolter - "bolter sketchfab" (https://skfb.ly/6WGPE) by kevin lauretta is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Stillpiercer - "Stillpiercer" (https://skfb.ly/6xRIV) by Artem Goyko is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Warhammer 40K Lasgun - "WARHAMMER 40K LASGUN" (https://skfb.ly/pHAYC) by leoxx300 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Melta - "Meltagun" (https://skfb.ly/prFKX) by rudolfs is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Bolter - "Warhammer-40k-bolt-rifle" (https://skfb.ly/pqE6I) by Kaiser-E is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Flamer - "heavy flammer warhammer 40k" (https://skfb.ly/pIpoW) by leoxx300 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Plasma gun - "Warhammer 40.000 - Plasma Gun" (https://skfb.ly/p8Os6) by Iñaki "nani" Zabalgoitia is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Weapon Animations - https://www.fab.com/listings/509f8c0a-3eb8-46cb-bda9-3cf1a48d6aa0?lang=en  
-Blaster rifle - "E-11 Blaster Rifle - Star Wars" (https://skfb.ly/opxpY) by Quiznos323 is licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/).  
-Autogun - "Warhammer 40.000 Autogun" (https://skfb.ly/oUYwL) by TaurWing is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Flamethrower - "Flamethrower Low Poly" (https://skfb.ly/orCTI) by Shaz is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
-dc-17 blaster pistol - "dc-17 blaster pistol" (https://skfb.ly/onVyp) by Dagustna is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).  
-RG4D Blaster Pistol - "RG4D Blaster Pistol - Star Wars" (https://skfb.ly/6TFpM) by ForkyForklift is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 ## Ammo HUD and reloading
 
 With the nightly native Meitou HUD enabled, selecting a character equipped with a TAMA ranged weapon shows its name and icon above the command panel. In **Edit HUD Layout**, drag **Weapon ammo** to move it independently of the command panel. Meitou saves its placement with the layout. The counter reads **loaded shots / reserve shots**. Reserve includes compatible primary and alternate ammunition in the character's inventory and worn backpack. A partially used cell contributes its remaining charges.
@@ -97,3 +81,20 @@ Edit `catalog.json` before compiling TAMA. The assembly embeds this file. Each p
 | Shared effects | Firing pitch variation in cents (down, neutral, up), flame burst duration, flame radius growth per unit of distance, burning per second, extra cone projectiles and cone half-angle in degrees |
 
 Damage, range, projectile speed and spread each take two values for the low and high weapon quality endpoints. A reload transfers up to the magazine capacity from the carried ammo. For example, a 100-charge RG4D Power Pack can supply six full 16-shot RG4D magazines and four more shots. Existing saved ammo instances retain their serialized charges.
+
+## Credits
+Lasgun - "Lasgun" (https://skfb.ly/6VCDq) by D3 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Bolter - "bolter sketchfab" (https://skfb.ly/6WGPE) by kevin lauretta is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Stillpiercer - "Stillpiercer" (https://skfb.ly/6xRIV) by Artem Goyko is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Warhammer 40K Lasgun - "WARHAMMER 40K LASGUN" (https://skfb.ly/pHAYC) by leoxx300 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Melta - "Meltagun" (https://skfb.ly/prFKX) by rudolfs is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Bolter - "Warhammer-40k-bolt-rifle" (https://skfb.ly/pqE6I) by Kaiser-E is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Flamer - "heavy flammer warhammer 40k" (https://skfb.ly/pIpoW) by leoxx300 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Plasma gun - "Warhammer 40.000 - Plasma Gun" (https://skfb.ly/p8Os6) by Iñaki "nani" Zabalgoitia is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Weapon Animations - https://www.fab.com/listings/509f8c0a-3eb8-46cb-bda9-3cf1a48d6aa0?lang=en  
+Blaster rifle - "E-11 Blaster Rifle - Star Wars" (https://skfb.ly/opxpY) by Quiznos323 is licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/).  
+Autogun - "Warhammer 40.000 Autogun" (https://skfb.ly/oUYwL) by TaurWing is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Flamethrower - "Flamethrower Low Poly" (https://skfb.ly/orCTI) by Shaz is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+Star Wars DC-15a - "Star Wars DC-15a" (https://skfb.ly/6GqEr) by LarsH. is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
+dc-17 blaster pistol - "dc-17 blaster pistol" (https://skfb.ly/onVyp) by Dagustna is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).  
+RG4D Blaster Pistol - "RG4D Blaster Pistol - Star Wars" (https://skfb.ly/6TFpM) by ForkyForklift is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).  
