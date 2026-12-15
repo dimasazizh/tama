@@ -13,7 +13,9 @@ internal static class WeaponIcons
     {
         modFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(context.Folder));
         context.Harmony.Patch(
-            AccessTools.Method(typeof(ItemIcons), nameof(ItemIcons.Choose)),
+            // Meitou 0.29 forwards the three-string overload to this one.
+            AccessTools.Method(typeof(ItemIcons), nameof(ItemIcons.Choose),
+                [typeof(string), typeof(string), typeof(string), typeof(bool)]),
             prefix: new HarmonyMethod(typeof(WeaponIcons), nameof(ChooseModIcon)));
     }
 

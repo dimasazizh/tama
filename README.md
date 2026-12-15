@@ -30,9 +30,9 @@ To build on GitHub, open **Actions → Build TAMA → Run workflow**. Leave the 
 
 ### Local build
 
-1. With the .NET 11 SDK, run `dotnet build -c Release`. The project uses the MeitouClient 0.27.0 reference package.
+1. With the .NET 11 SDK, run `dotnet build -c Release`. The project uses the MeitouClient 0.29.0 reference package.
 2. Create a folder named `TAMA` inside Kenshi's `mods` folder. Copy `TAMA.dll` and the contents of the repository's `mod` folder into it, preserving each weapon's asset folder. The FCS data file lets the launcher recognize the code mod, which registers the items at startup.
-3. Enable TAMA in Meitou Launcher and launch MeitouClient 0.27.0.
+3. Enable TAMA in Meitou Launcher and launch MeitouClient 0.29.0 or later.
 
 For a smoke test, equip a stock crossbow and its normal bolts, enable Ranged, and attack a target at medium range at normal game speed. Check the cadence with a clear line of fire and verify that running out of bolts stops fire. Compare the effective Crossbows skill with and without gear that penalizes it.
 

@@ -8,7 +8,7 @@
     <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Meitou.References" Version="0.27.0" />
+    <PackageReference Include="Meitou.References" Version="0.29.0" />
     <EmbeddedResource Include="catalog.json" LogicalName="TAMA.catalog.json" />
     <None Remove="mod/**/*" />
     <None Include="mod/**/*" Exclude="mod/Bolter/tama-fixed-rifle-female.skeleton"
