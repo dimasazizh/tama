@@ -21,8 +21,8 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 $project = Join-Path $PSScriptRoot 'TAMA.csproj'
 $projectXml = [xml](Get-Content -LiteralPath $project -Raw)
 $reference = $projectXml.SelectSingleNode('//PackageReference[@Include="Meitou.References"]').Version
-if ($manifest.gameVersion -ne ">=$reference") {
-    throw "The manifest minimum ($($manifest.gameVersion)) must match the Meitou.References baseline (>=$reference)."
+if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$' -or $reference -ne "[$($Matches[1])]") {
+    throw "The manifest minimum ($($manifest.gameVersion)) must match the pinned Meitou.References version ($reference)."
 }
 $release = Join-Path $OutputRoot $Version
 $mod = Join-Path $release 'TAMA'
@@ -40,7 +40,7 @@ $manifest.version = $Version
 Write-Host "Mod folder: $mod"
 
 if ($Deploy) {
-    $destination = 'D:\SteamRIP\Kenshi\mods\TAMA'
+    $destination = 'C:\Portable\Kenshi\mods\TAMA'
     New-Item -ItemType Directory -Path $destination -Force | Out-Null
     $assets = Get-ChildItem -LiteralPath $mod |
         Where-Object { $_.Name -notin 'TAMA.dll', 'TAMA.pdb', 'TAMA.deps.json' }
