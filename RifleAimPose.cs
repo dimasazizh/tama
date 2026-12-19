@@ -55,7 +55,7 @@ public sealed partial class LasgunMod
 
     internal static void ClearRifleAim(CharacterId id) => RifleAims.TryRemove(id, out _);
 
-    private static IEnumerable<CodeInstruction> ApplyRifleAimDuringRepose(IEnumerable<CodeInstruction> source)
+    private static IEnumerable<CodeInstruction> ApplyRifleAimDuringRepose(IEnumerable<CodeInstruction> source, ILGenerator generator)
     {
         var pose = AccessTools.Method(typeof(PoseScratch), nameof(PoseScratch.Pose),
             [typeof(BodyShapeData), typeof(ReadOnlySpan<ActiveLayer>), typeof(Span<Matrix4x4>),
@@ -63,7 +63,7 @@ public sealed partial class LasgunMod
         var replacement = AccessTools.Method(typeof(LasgunMod), nameof(PoseAndAimRifle));
         var instructions = source.ToList();
         int index = instructions.FindIndex(instruction => instruction.Calls(pose));
-        if (index < 0) throw new InvalidOperationException("CharacterRenderer.Repose no longer calls the expected Pose overload.");
+        if (index < 0) return ApplyRifleAimAfterIk(instructions, generator);
 
         var loadLive = new CodeInstruction(OpCodes.Ldarg_1);
         loadLive.labels.AddRange(instructions[index].labels);
@@ -74,11 +74,68 @@ public sealed partial class LasgunMod
         return instructions;
     }
 
+    private static IEnumerable<CodeInstruction> ApplyRifleAimAfterIk(List<CodeInstruction> instructions, ILGenerator generator)
+    {
+        // Meitou 0.36 separates pose sampling, terrain IK and skinning. Save the actual
+        // layers and bone overrides from PoseDerived for the adjustment just before WriteSkin.
+        var derived = AccessTools.Method(typeof(PoseScratch), "PoseDerived",
+            [typeof(BodyShapeData), typeof(ReadOnlySpan<ActiveLayer>), typeof(BonePose), typeof((float, float)), typeof(bool)]);
+        var writeSkin = AccessTools.Method(typeof(PoseScratch), "WriteSkin", [typeof(Span<Matrix4x4>)]);
+        int poseIndex = instructions.FindIndex(instruction => instruction.Calls(derived));
+        int skinIndex = instructions.FindIndex(instruction => instruction.Calls(writeSkin));
+        if (poseIndex < 0 || skinIndex <= poseIndex)
+            throw new InvalidOperationException("CharacterRenderer.Repose no longer calls the expected pose and skinning methods.");
+
+        var layers = generator.DeclareLocal(typeof(ReadOnlySpan<ActiveLayer>));
+        var overrides = generator.DeclareLocal(typeof(BonePose));
+        var pitch = generator.DeclareLocal(typeof((float, float)));
+        var unitMovement = generator.DeclareLocal(typeof(bool));
+        var skin = generator.DeclareLocal(typeof(Span<Matrix4x4>));
+        var aim = AccessTools.Method(typeof(LasgunMod), nameof(AdjustRifleAim));
+
+        CodeInstruction[] beforeSkin =
+        [
+            new(OpCodes.Stloc, skin),
+            new(OpCodes.Dup),
+            new(OpCodes.Ldloc, layers),
+            new(OpCodes.Ldloc, skin),
+            new(OpCodes.Ldloc, overrides),
+            new(OpCodes.Ldarg_1),
+            new(OpCodes.Call, aim),
+            new(OpCodes.Ldloc, skin)
+        ];
+        beforeSkin[0].labels.AddRange(instructions[skinIndex].labels);
+        instructions[skinIndex].labels.Clear();
+        instructions.InsertRange(skinIndex, beforeSkin);
+
+        CodeInstruction[] beforePose =
+        [
+            new(OpCodes.Stloc, unitMovement),
+            new(OpCodes.Stloc, pitch),
+            new(OpCodes.Stloc, overrides),
+            new(OpCodes.Stloc, layers),
+            new(OpCodes.Ldloc, layers),
+            new(OpCodes.Ldloc, overrides),
+            new(OpCodes.Ldloc, pitch),
+            new(OpCodes.Ldloc, unitMovement)
+        ];
+        beforePose[0].labels.AddRange(instructions[poseIndex].labels);
+        instructions[poseIndex].labels.Clear();
+        instructions.InsertRange(poseIndex, beforePose);
+        return instructions;
+    }
+
     private static void PoseAndAimRifle(PoseScratch scratch, BodyShapeData? shape, ReadOnlySpan<ActiveLayer> layers,
         Span<Matrix4x4> skin, BonePose? overrides, (float Neck, float Head) pitch, bool unitMovement,
         ref CharacterRenderer.Live live)
     {
         scratch.Pose(shape, layers, skin, overrides, pitch, unitMovement);
+        AdjustRifleAim(scratch, layers, skin, overrides, ref live);
+    }
+
+    private static void AdjustRifleAim(PoseScratch scratch, ReadOnlySpan<ActiveLayer> layers,
+        Span<Matrix4x4> skin, BonePose? overrides, ref CharacterRenderer.Live live)
+    {
         if (!live.RangedDrawn || live.WeaponsHidden || overrides is not null || live.Anchor is not null) return;
 
         float aimWeight = 0f;

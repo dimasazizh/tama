@@ -6,7 +6,7 @@ A framework for Kenshi's reworked ranged combat system featuring new ballistics,
 
 ## Requirements
 
-[MeitouClient 0.33.0 through 0.35.0](https://github.com/VlcekM/MeitouClient/releases)
+[MeitouClient 0.33.0 through 0.36.0](https://github.com/VlcekM/MeitouClient/releases)
 
 ## Moving and behavior in combat
 
@@ -32,7 +32,7 @@ To build on GitHub, open **Actions → Build TAMA → Run workflow**. Leave the 
 
 1. With the .NET 11 SDK, run `dotnet build -c Release`. NuGet restores the publicized Meitou 0.33.0 references.
 2. Create a folder named `TAMA` inside Kenshi's `mods` folder. Copy `TAMA.dll` and the contents of the repository's `mod` folder into it, preserving each weapon's asset folder. The FCS data file lets the launcher recognize the code mod, which registers the items at startup.
-3. Enable TAMA in Meitou Launcher and launch MeitouClient 0.33.0 through 0.35.0.
+3. Enable TAMA in Meitou Launcher and launch MeitouClient 0.33.0 through 0.36.0.
 
 For a smoke test, equip a stock crossbow and its normal bolts, enable Ranged, and attack a target at medium range at normal game speed. Check the cadence with a clear line of fire and verify that running out of bolts stops fire. Compare the effective Crossbows skill with and without gear that penalizes it.
 
