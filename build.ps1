@@ -43,7 +43,7 @@ $manifest.version = $Version
 Write-Host "Mod folder: $mod"
 
 if ($Deploy) {
-    $destination = 'D:\SteamRIP\Kenshi\mods\TAMA'
+    $destination = 'C:\Portable\Kenshi\mods\TAMA'
     New-Item -ItemType Directory -Path $destination -Force | Out-Null
     $assets = Get-ChildItem -LiteralPath $mod |
         Where-Object { $_.Name -notin 'TAMA.dll', 'TAMA.pdb', 'TAMA.deps.json' }

@@ -54,19 +54,19 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
     {
         context.AddSystem("combat-movement", _ => new CombatMovement(), SystemAnchor.Before(StandardParts.Pursuit));
         var harmony = context.Harmony;
-        harmony.Patch(AccessTools.Method(typeof(MovementSystem), "Drive"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(MovementSystem), "Drive"),
             prefix: new HarmonyMethod(typeof(CombatMovement), nameof(CapAttackJog)));
-        harmony.Patch(AccessTools.Method(typeof(PlayerInterface), nameof(PlayerInterface.Move)),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(PlayerInterface), nameof(PlayerInterface.Move)),
             prefix: new HarmonyMethod(typeof(CombatMovement), nameof(MarkPlayerMove)));
-        harmony.Patch(AccessTools.Method(typeof(MovementSystem), "GiveMove", [typeof(World), typeof(MoveOrder)]),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(MovementSystem), "GiveMove", [typeof(World), typeof(MoveOrder)]),
             prefix: new HarmonyMethod(typeof(CombatMovement), nameof(KeepAttackOrders)));
-        harmony.Patch(AccessTools.Method(typeof(CombatSystem), nameof(CombatSystem.Inputs)),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(CombatSystem), nameof(CombatSystem.Inputs)),
             prefix: new HarmonyMethod(typeof(CombatMovement), nameof(KeepCombatOnReposition)));
-        harmony.Patch(AccessTools.Method(typeof(PursuitSystem), "Pursue"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(PursuitSystem), "Pursue"),
             prefix: new HarmonyMethod(typeof(CombatMovement), nameof(KeepRepositionPath)));
-        harmony.Patch(AccessTools.Method(typeof(MovementSystem), "FaceOf"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(MovementSystem), "FaceOf"),
             postfix: new HarmonyMethod(typeof(CombatMovement), nameof(FaceWhileRunning)));
-        harmony.Patch(AccessTools.Method(typeof(AnimationSystem), "PickGait"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(AnimationSystem), "PickGait"),
             postfix: new HarmonyMethod(typeof(CombatMovement), nameof(UseRifleTravelGait)));
     }
 

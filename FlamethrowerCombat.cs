@@ -82,7 +82,7 @@ public sealed partial class LasgunMod
             bool burned = medical.Burning(ItemCatalog.Data.Effects.BurnPerSecond * dt, protection);
             HealthObservers.After(world, slot, HealthChangeKind.Environment);
             if (burned)
-                world.SystemOf<WeatherSystem>()?.Hurt(world, slot, victim, WeatherNotice.Burning, protection, WeatherSystem.BurningEvent);
+                world.SystemOf<WeatherSystem>()?.Hurt(world, slot, victim, WeatherNotice.Burning, protection, WeatherSystem.BurningEvent, null);
         }
     }
 }

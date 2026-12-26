@@ -20,11 +20,11 @@ public sealed partial class LasgunMod
 
     private static void InstallRifleAim(ModContext context)
     {
-        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "Aim"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CombatSystem), "Aim"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(AimAtOpponent)));
-        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ChooseMode"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CombatSystem), "ChooseMode"),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(ClearInactiveAim)));
-        context.Harmony.Patch(AccessTools.Method(typeof(CharacterRenderer), "Repose"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CharacterRenderer), "Repose"),
             transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ApplyRifleAimDuringRepose)));
     }
 
@@ -62,7 +62,7 @@ public sealed partial class LasgunMod
                 typeof(BonePose), typeof((float, float)), typeof(bool)]);
         var replacement = AccessTools.Method(typeof(LasgunMod), nameof(PoseAndAimRifle));
         var instructions = source.ToList();
-        int index = instructions.FindIndex(instruction => instruction.Calls(pose));
+        int index = pose is null || replacement is null ? -1 : instructions.FindIndex(instruction => instruction.Calls(pose));
         if (index < 0) return ApplyRifleAimAfterIk(instructions, generator);
 
         var loadLive = new CodeInstruction(OpCodes.Ldarg_1);
@@ -81,6 +81,8 @@ public sealed partial class LasgunMod
         var derived = AccessTools.Method(typeof(PoseScratch), "PoseDerived",
             [typeof(BodyShapeData), typeof(ReadOnlySpan<ActiveLayer>), typeof(BonePose), typeof((float, float)), typeof(bool)]);
         var writeSkin = AccessTools.Method(typeof(PoseScratch), "WriteSkin", [typeof(Span<Matrix4x4>)]);
+        if (derived is null || writeSkin is null)
+            throw new InvalidOperationException("CharacterRenderer.Repose no longer exposes PoseDerived and WriteSkin.");
         int poseIndex = instructions.FindIndex(instruction => instruction.Calls(derived));
         int skinIndex = instructions.FindIndex(instruction => instruction.Calls(writeSkin));
         if (poseIndex < 0 || skinIndex <= poseIndex)

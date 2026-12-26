@@ -123,11 +123,17 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     private static IEnumerable<CodeInstruction> ExcludeCustomBolts(IEnumerable<CodeInstruction> source)
     {
         var snapshot = AccessTools.PropertyGetter(typeof(WorldSnapshot), nameof(WorldSnapshot.Projectiles));
+        var nativeBolts = AccessTools.Method(typeof(LasgunMod), nameof(NativeBolts));
+        if (snapshot is null || nativeBolts is null)
+        {
+            foreach (var instruction in source) yield return instruction;
+            yield break;
+        }
         foreach (var instruction in source)
         {
             yield return instruction;
             if (instruction.Calls(snapshot))
-                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(LasgunMod), nameof(NativeBolts)));
+                yield return new CodeInstruction(OpCodes.Call, nativeBolts);
         }
     }
 
@@ -179,31 +185,31 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
         WeaponIcons.Install(context);
         AmmoHud.Install(context);
         WeaponSounds.Install(context);
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CombatSystem), "ApplyFire"),
             transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(TrackRifleProjectile)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CombatSystem), nameof(CombatSystem.BoltHit)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(RecordBodyImpact)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(ProjectileFlight), "Land"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(RecordSurfaceImpact)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CharacterAppearance), "AddCrossbow"),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(PlaceStowedRifle)));
-        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "StickBolt"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CombatSystem), "StickBolt"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(AllowEmbeddedBolt)));
         InstallRangedCombat(context);
         ForcedRangedMode.Install(context);
         CombatMovement.Install(context);
         BolterCarryAnimation.Install(context);
-        context.Harmony.Patch(AccessTools.Method("Meitou.Game.Effects.Debris:AddBolts"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method("Meitou.Game.Effects.Debris:AddBolts"),
             transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ExcludeCustomBolts)));
-        context.Harmony.Patch(AccessTools.Method("Meitou.Game.Effects.Debris:AddTracers"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method("Meitou.Game.Effects.Debris:AddTracers"),
             transpiler: new HarmonyMethod(typeof(LasgunMod), nameof(ExcludeCustomBolts)));
-        context.Harmony.Patch(AccessTools.Method(typeof(CharacterRenderer), nameof(CharacterRenderer.CollectLamps)),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CharacterRenderer), nameof(CharacterRenderer.CollectLamps)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(AddBoltLamps)));
-        context.Harmony.Patch(AccessTools.Method(typeof(ProjectileFlight), nameof(ProjectileFlight.Fly)),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(ProjectileFlight), nameof(ProjectileFlight.Fly)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(UpdateFlameExposure)));
         InstallShotVisuals(context);
     }
@@ -388,6 +394,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     {
         var add = AccessTools.Method(typeof(ProjectileFlight), nameof(ProjectileFlight.Add));
         var track = AccessTools.Method(typeof(LasgunMod), nameof(AddProjectile));
+        if (add is null || track is null) return source;
         var instructions = source.ToList();
         int index = instructions.FindIndex(instruction => instruction.Calls(add));
         if (index < 0) throw new InvalidOperationException("ApplyFire no longer calls ProjectileFlight.Add.");

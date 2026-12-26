@@ -23,27 +23,27 @@ public sealed partial class LasgunMod
     private static void InstallRangedCombat(ModContext context)
     {
         InstallRifleAim(context);
-        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "Aim"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CombatSystem), "Aim"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CanFireNow)));
-        context.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ApplyFire"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(CombatSystem), "ApplyFire"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CancelInterruptedShot)));
         context.AddSystem("lasgun-reload", _ => new AutomaticReload(), SystemAnchor.AfterPart(StandardParts.Combat));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(MovementSystem), "MoveCharacter"),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(AlignRangedFacing)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CombatSystem), "TickRanged"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(StartRaiseDelay)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CombatSystem), "Aim"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(ControlFireCadence)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(CombatSystem), "Reload"),
             prefix: new HarmonyMethod(typeof(LasgunMod), nameof(CompleteInterruptedReload)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.PropertyGetter(typeof(Fighter), nameof(Fighter.Factors)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(RemoveRangedGearPenalty)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(StatGetter), nameof(StatGetter.Get)),
             postfix: new HarmonyMethod(typeof(LasgunMod), nameof(RemoveCrossbowPenalty)));
     }

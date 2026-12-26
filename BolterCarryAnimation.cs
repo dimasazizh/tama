@@ -147,14 +147,14 @@ internal static class BolterCarryAnimation
 
     public static void Install(ModContext context)
     {
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(AnimationSystem), "ViewOf"),
             postfix: new HarmonyMethod(typeof(BolterCarryAnimation), nameof(ChooseCarry)));
-        context.Harmony.Patch(AccessTools.Method(typeof(AnimationSystem), "AddArmOverlay"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(AnimationSystem), "AddArmOverlay"),
             prefix: new HarmonyMethod(typeof(BolterCarryAnimation), nameof(KeepHandsOnAimedRifle)));
-        context.Harmony.Patch(AccessTools.Method(typeof(AnimationSystem), nameof(AnimationSystem.Update)),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(AnimationSystem), nameof(AnimationSystem.Update)),
             prefix: new HarmonyMethod(typeof(BolterCarryAnimation), nameof(UseDirectionalSpeed)));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             AccessTools.Method(typeof(World), "FillIdentity"),
             postfix: new HarmonyMethod(typeof(BolterCarryAnimation), nameof(ShowTravelRifle)));
     }

@@ -12,7 +12,7 @@ internal static class WeaponIcons
     public static void Install(ModContext context)
     {
         modFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(context.Folder));
-        context.Harmony.Patch(
+        SafePatch.Apply(context.Harmony, 
             // Meitou 0.29 forwards the three-string overload to this one.
             AccessTools.Method(typeof(ItemIcons), nameof(ItemIcons.Choose),
                 [typeof(string), typeof(string), typeof(string), typeof(bool)]),

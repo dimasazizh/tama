@@ -18,15 +18,15 @@ internal static class ForcedRangedMode
     public static void Install(ModContext context)
     {
         var harmony = context.Harmony;
-        harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ChooseDefence"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(CombatSystem), "ChooseDefence"),
             transpiler: new HarmonyMethod(typeof(ForcedRangedMode), nameof(UseDodgeDefence)));
-        harmony.Patch(AccessTools.Method(typeof(CombatSystem), "FollowArms"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(CombatSystem), "FollowArms"),
             postfix: new HarmonyMethod(typeof(ForcedRangedMode), nameof(EndActiveBlock)));
-        harmony.Patch(AccessTools.Method(typeof(Orders), "Apply"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(Orders), "Apply"),
             prefix: new HarmonyMethod(typeof(ForcedRangedMode), nameof(CycleRanged)));
-        harmony.Patch(AccessTools.Method(typeof(OrdersPanel), "BindOrders"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(OrdersPanel), "BindOrders"),
             postfix: new HarmonyMethod(typeof(ForcedRangedMode), nameof(ColourRangedText)));
-        harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ChooseMode"),
+        SafePatch.Apply(harmony, AccessTools.Method(typeof(CombatSystem), "ChooseMode"),
             transpiler: new HarmonyMethod(typeof(ForcedRangedMode), nameof(KeepRangedUnderThreat)));
     }
 
@@ -36,6 +36,11 @@ internal static class ForcedRangedMode
     {
         var canBlock = AccessTools.PropertyGetter(typeof(Fighter), nameof(Fighter.CanBlock));
         var allowed = AccessTools.Method(typeof(ForcedRangedMode), nameof(BlockAllowed));
+        if (canBlock is null || allowed is null)
+        {
+            foreach (var instruction in instructions) yield return instruction;
+            yield break;
+        }
         foreach (var instruction in instructions)
         {
             yield return instruction;
@@ -101,6 +106,11 @@ internal static class ForcedRangedMode
     {
         var threat = AccessTools.Method(typeof(CombatSystem), nameof(CombatSystem.ImmediateThreat));
         var replacement = AccessTools.Method(typeof(ForcedRangedMode), nameof(ShouldSwitchForThreat));
+        if (threat is null || replacement is null)
+        {
+            foreach (var instruction in instructions) yield return instruction;
+            yield break;
+        }
         foreach (var instruction in instructions)
         {
             if (instruction.Calls(threat))

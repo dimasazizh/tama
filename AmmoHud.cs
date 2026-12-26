@@ -51,19 +51,41 @@ internal static class AmmoHud
     {
         var game = typeof(PlayerInterface).Assembly;
         if (game.GetType("Meitou.Game.Ui.Hud.HudComposer") is not { } composer) return;
-        var host = AccessTools.Property(composer, "ModHost").PropertyType;
-        var optionsType = AccessTools.Method(host, "RegisterDock").GetParameters()[2].ParameterType;
-        var anchor = Enum.Parse(optionsType.GetProperty("Anchor")!.PropertyType, "BottomRight");
-        var options = Activator.CreateInstance(optionsType, "Weapon ammo", Width, Height, anchor, -16f, -270f, false)!;
-        var dock = AccessTools.Property(host, "Docks").PropertyType.GetGenericArguments()[0];
-        var canvas = AccessTools.Field(composer, "_canvas").FieldType;
-        native = new NativeHud(composer, host, dock, canvas, AccessTools.Property(canvas, "Renderer").PropertyType,
-            AccessTools.Property(typeof(PlayerInterface), "UiTextures").PropertyType, options, context.Id);
-        modFolder = context.Folder;
+        var hostProperty = AccessTools.Property(composer, "ModHost");
+        var host = hostProperty?.PropertyType;
+        var registerDock = host is null ? null : AccessTools.Method(host, "RegisterDock");
+        var docksProperty = host is null ? null : AccessTools.Property(host, "Docks");
+        var parameters = registerDock?.GetParameters();
+        var optionsType = parameters is { Length: > 2 } ? parameters[2].ParameterType : null;
+        var anchorProperty = optionsType?.GetProperty("Anchor");
+        var canvasField = AccessTools.Field(composer, "_canvas");
+        var rendererProperty = canvasField is null ? null : AccessTools.Property(canvasField.FieldType, "Renderer");
+        var texturesProperty = AccessTools.Property(typeof(PlayerInterface), "UiTextures");
+        if (registerDock is null || docksProperty is null || optionsType is null || anchorProperty is null ||
+            canvasField is null || rendererProperty is null || texturesProperty is null)
+        {
+            Console.Error.WriteLine("TAMA: HUD types changed; ammo readout disabled.");
+            return;
+        }
+        try
+        {
+            var anchor = Enum.Parse(anchorProperty.PropertyType, "BottomRight");
+            var options = Activator.CreateInstance(optionsType, "Weapon ammo", Width, Height, anchor, -16f, -270f, false);
+            if (options is null) return;
+            var dock = docksProperty.PropertyType.GetGenericArguments()[0];
+            native = new NativeHud(composer, host!, dock, canvasField.FieldType, rendererProperty.PropertyType,
+                texturesProperty.PropertyType, options, context.Id);
+            modFolder = context.Folder;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"TAMA: HUD options changed; ammo readout disabled: {error.Message}");
+            return;
+        }
 
-        context.Harmony.Patch(AccessTools.Method(typeof(World), "FillIdentity"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(typeof(World), "FillIdentity"),
             postfix: new HarmonyMethod(typeof(AmmoHud), nameof(Publish)));
-        context.Harmony.Patch(AccessTools.Method(composer, "DrawHudLayer"),
+        SafePatch.Apply(context.Harmony, AccessTools.Method(composer, "DrawHudLayer"),
             prefix: new HarmonyMethod(typeof(AmmoHud), nameof(BeginHud)));
     }
 
@@ -82,11 +104,28 @@ internal static class AmmoHud
         registeredDock = FindDock();
         if (registeredDock == null)
         {
-            Action<object, object> draw = Draw;
+            Action<MeitouHudContext, IMeitouCanvas, UiRect> draw = Draw;
             hud.RegisterDock.Invoke(host, [hud.ModId, DockId, hud.Options, draw]);
             registeredDock = FindDock() ?? throw new InvalidOperationException($"HUD host did not register {fullId}.");
         }
         renderer = hud.Renderer.Invoke(hud.Canvas.GetValue(__instance), null);
+    }
+
+    // Newer Meitou builds append optional parameters to these native calls; fill defaults so the mod keeps working on them.
+    private static object? InvokeOptional(MethodInfo method, object? target, params object?[] args)
+    {
+        var parameters = method.GetParameters();
+        if (args.Length >= parameters.Length) return method.Invoke(target, args);
+        var full = new object?[parameters.Length];
+        Array.Copy(args, full, args.Length);
+        for (int i = args.Length; i < full.Length; i++)
+        {
+            var value = parameters[i].DefaultValue;
+            full[i] = value is DBNull or Missing
+                ? (parameters[i].ParameterType.IsValueType ? Activator.CreateInstance(parameters[i].ParameterType) : null)
+                : value;
+        }
+        return method.Invoke(target, full);
     }
 
     private static void Publish(World __instance, CharacterSnapshot s, int i)
@@ -115,14 +154,14 @@ internal static class AmmoHud
             foreach (var id in weapon.AlternateAmmo) view.Reserve += Shots(id);
     }
 
-    private static void Draw(object frame, object canvas)
+    private static void Draw(MeitouHudContext frame, IMeitouCanvas canvas, UiRect bounds)
     {
         var hud = native!;
         if (registeredDock == null || currentPlayer is not { } player) return;
-        var card = (UiRect)hud.Bounds.GetValue(registeredDock)!;
+        var card = bounds.Width > 0f && bounds.Height > 0f ? bounds : (UiRect)hud.Bounds.GetValue(registeredDock)!;
         float scale = card.Width / Width;
         void Text(string label, float x, float y, float size) =>
-            hud.Text.Invoke(renderer, [label, card.X + x * scale, card.Y + y * scale, size * scale, Vector4.One, 0f, false]);
+            InvokeOptional(hud.Text, renderer, label, card.X + x * scale, card.Y + y * scale, size * scale, Vector4.One, 0f, false);
         if (player.Selected().FirstOrDefault() is not { } lead || !Readouts.TryGetValue(lead, out var view)
             || view.Weapon is not { } weapon)
         {
@@ -140,6 +179,6 @@ internal static class AmmoHud
         float fit = Math.Min(80f / width, 39f / height);
         var icon = new UiRect(card.X + (50 - width * fit / 2) * scale, card.Y + (48 - height * fit / 2) * scale,
             width * fit * scale, height * fit * scale);
-        hud.Image.Invoke(renderer, [sample[0], icon, new Vector4(0, 0, 1, 1), 0f, Vector4.One, false]);
+        InvokeOptional(hud.Image, renderer, sample[0], icon, new Vector4(0, 0, 1, 1), 0f, Vector4.One, false);
     }
 }

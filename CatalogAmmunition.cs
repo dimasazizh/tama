@@ -15,11 +15,11 @@ internal static class CatalogAmmunition
     internal static void Install(ModContext mod)
     {
         context = mod;
-        mod.Harmony.Patch(AccessTools.PropertySetter(typeof(ItemInstance), nameof(ItemInstance.Contents)),
+        SafePatch.Apply(mod.Harmony, AccessTools.PropertySetter(typeof(ItemInstance), nameof(ItemInstance.Contents)),
             postfix: new HarmonyMethod(typeof(CatalogAmmunition), nameof(RememberBag)));
-        mod.Harmony.Patch(AccessTools.Method(typeof(Inventory), nameof(Inventory.LimitOf)),
+        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(Inventory), nameof(Inventory.LimitOf)),
             postfix: new HarmonyMethod(typeof(CatalogAmmunition), nameof(BackpackLimit)));
-        mod.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "ApplyReload"),
+        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(CombatSystem), "ApplyReload"),
             prefix: new HarmonyMethod(typeof(CatalogAmmunition), nameof(LoadMagazine)));
     }
 

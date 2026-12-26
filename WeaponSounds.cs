@@ -22,9 +22,9 @@ internal static class WeaponSounds
         firingPaths = Weapons.Values.SelectMany(files => files)
             .Select(path => Path.GetFullPath(Path.Combine(mod.Folder, path)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        mod.Harmony.Patch(AccessTools.Method(typeof(CombatSystem), "Sound"),
+        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(CombatSystem), "Sound"),
             prefix: new HarmonyMethod(typeof(WeaponSounds), nameof(PlayShot)));
-        mod.Harmony.Patch(AccessTools.Method(typeof(WwisePlayer), "PlayLoose"),
+        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(WwisePlayer), "PlayLoose"),
             transpiler: new HarmonyMethod(typeof(WeaponSounds), nameof(PitchLooseVoice)));
     }
 
@@ -41,6 +41,11 @@ internal static class WeaponSounds
     {
         var createNode = AccessTools.Method(typeof(WwisePlayer), "LooseNode");
         var setPitch = AccessTools.Method(typeof(WeaponSounds), nameof(WithShotPitch));
+        if (createNode is null || setPitch is null)
+        {
+            foreach (var instruction in source) yield return instruction;
+            yield break;
+        }
         foreach (var instruction in source)
         {
             yield return instruction;
