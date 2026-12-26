@@ -12,11 +12,18 @@ internal static class WeaponIcons
     public static void Install(ModContext context)
     {
         modFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(context.Folder));
-        SafePatch.Apply(context.Harmony, 
-            // Meitou 0.29 forwards the three-string overload to this one.
-            AccessTools.Method(typeof(ItemIcons), nameof(ItemIcons.Choose),
-                [typeof(string), typeof(string), typeof(string), typeof(bool)]),
-            prefix: new HarmonyMethod(typeof(WeaponIcons), nameof(ChooseModIcon)));
+        var prefix = new HarmonyMethod(typeof(WeaponIcons), nameof(ChooseModIcon));
+        // Meitou's shorter overloads forward to the full Choose, which the inventory calls directly.
+        foreach (var parameters in new[]
+        {
+            new[] { typeof(string), typeof(string), typeof(string), typeof(bool), typeof(bool?) },
+            new[] { typeof(string), typeof(string), typeof(string), typeof(bool) },
+        })
+        {
+            SafePatch.Apply(context.Harmony,
+                AccessTools.Method(typeof(ItemIcons), nameof(ItemIcons.Choose), parameters),
+                prefix: prefix);
+        }
     }
 
     private static bool ChooseModIcon(ItemIcons __instance, string record, ref ItemIconChoice __result)

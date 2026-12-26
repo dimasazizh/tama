@@ -71,6 +71,64 @@ def read_rig(path, wanted):
     return prefix, names, {name: world_rotation(h) for h, name in names.items()}, clips
 
 
+def neutral_upper_tracks(upper, names, bind):
+    """Aiming tracks with the pelvis level and the spine counter-turned.
+
+    The aim clip turns the pelvis toward the rifle while directional leg clips are retargeted in the
+    neutral frame, so forward/back strides would run diagonally. Here the pelvis keeps its binding
+    rotation and the spine absorbs the old pelvis rotation, leaving the torso, arms and weapon's
+    world pose unchanged.
+    """
+    pelvis_bone, spine_bone = "Bip01 Pelvis", "Bip01 Spine"
+    tracks = [track for _, track in chunks(upper, 0)]
+    by_bone = {}
+    for track in tracks:
+        if struct.unpack_from("<HI", track, 0)[0] != 0x4100:
+            raise ValueError("Expected a bone track")
+        by_bone[names[struct.unpack_from("<H", track, 6)[0]]] = track
+    if pelvis_bone not in by_bone or spine_bone not in by_bone:
+        raise ValueError("Aim clip has no pelvis or spine track")
+
+    def key_time(key):
+        return struct.unpack_from("<f", key, 6)[0]
+
+    def key_rotation(key):
+        return struct.unpack_from("<4f", key, 10)
+
+    def replace_rotations(track, rotation_of):
+        out = bytearray(track[:8])
+        index = 0
+        for tag, key in chunks(track, 8):
+            if tag == 0x4110:
+                rotation = rotation_of(index, key)
+                out.extend(chunk(0x4110, key[6:10] + struct.pack("<4f", *rotation) + key[26:]))
+                index += 1
+            else:
+                out.extend(key)
+        return out
+
+    pelvis = [(key_time(key), key_rotation(key)) for _, key in chunks(by_bone[pelvis_bone], 8)]
+    # bind holds each bone's model-space binding rotation; convert it to the spine's local one.
+    spine_local = quat_mul(inverse(bind[pelvis_bone]), bind[spine_bone])
+    spine_inverse = inverse(spine_local)
+
+    def spine_rotation(_, key):
+        pelvis_delta = min(pelvis, key=lambda entry: abs(entry[0] - key_time(key)))[1]
+        rotation = quat_mul(quat_mul(quat_mul(spine_inverse, pelvis_delta), spine_local), key_rotation(key))
+        length = math.sqrt(sum(v * v for v in rotation))
+        return tuple(v / length for v in rotation)
+
+    leveled = {
+        pelvis_bone: replace_rotations(by_bone[pelvis_bone], lambda _, __: (0.0, 0.0, 0.0, 1.0)),
+        spine_bone: replace_rotations(by_bone[spine_bone], spine_rotation),
+    }
+    result = bytearray()
+    for track in tracks:
+        bone = names[struct.unpack_from("<H", track, 6)[0]]
+        result.extend(leveled.get(bone, track))
+    return result
+
+
 def transfer(stock_path, output_name):
     carry = "tama_stand_idle_loop"
     wanted = CLIPS | {carry}
@@ -131,7 +189,9 @@ def transfer(stock_path, output_name):
             upper.extend(track)
         else:
             standing_legs.extend(track)
-    for name, tracks in ((b"tama_aim_moving", upper), (b"tama_aim_legs_idle", standing_legs), (b"tama_dodge_grip", dodge_grip)):
+    aim_fb = neutral_upper_tracks(upper, names, bind)
+    for name, tracks in ((b"tama_aim_moving", upper), (b"tama_aim_moving_fb", aim_fb),
+                         (b"tama_aim_legs_idle", standing_legs), (b"tama_dodge_grip", dodge_grip)):
         result.extend(chunk(0x4000, name + b"\n" + aim[offset-4:offset] + tracks))
     (BOLTER / output_name).write_bytes(result)
 

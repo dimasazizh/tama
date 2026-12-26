@@ -18,7 +18,8 @@ internal static class BolterCarryAnimation
     private const string FileId = "14-TAMA.mod";
     private const string Skeleton = "Bolter/tama-bolter-carry-female.skeleton";
     internal const string ClipName = "tama_bolter_lowready_female";
-    internal static bool IsAimClip(string name) => name is "aimshoot" or "tama_aim_moving" or "tama_pistol_aim";
+    internal static bool IsAimClip(string name) =>
+        name is "aimshoot" or "tama_aim_moving" or "tama_aim_moving_fb" or "tama_pistol_aim";
     private const string PistolFileId = "56-TAMA.mod";
     private const string PistolCarryId = "58-TAMA.mod";
     private const double PistolCarrySeconds = 2.5;
@@ -31,6 +32,7 @@ internal static class BolterCarryAnimation
     private sealed record DodgeLayer(int Technique);
     private static readonly ConditionalWeakTable<CharacterCold, DodgeLayer> Dodges = new();
     private const string CombatAimId = "25-TAMA.mod";
+    private const string CombatAimFbId = "59-TAMA.mod";
     private const string CombatCarryId = "24-TAMA.mod";
     internal const string CombatCarryClip = "tama_stand_idle_loop";
     private const double CombatCarrySeconds = 299.0 / 30.0;
@@ -111,6 +113,7 @@ internal static class BolterCarryAnimation
         RegisterAim(data, PistolAimId, "tama_pistol_aim", "upper");
         RegisterAim(data, DodgeGripId, DodgeGripClip, "overlay");
         RegisterAim(data, CombatAimId, "tama_aim_moving", "upper");
+        RegisterAim(data, CombatAimFbId, "tama_aim_moving_fb", "upper");
         var idle = data.Add(StandingLegsId, FcsRecordType.Animation, StandingLegsClip);
         idle.Ints["category"] = AnimationLibrary.RangedCategory;
         idle.Strings["anim name"] = StandingLegsClip;
@@ -235,7 +238,7 @@ internal static class BolterCarryAnimation
 
         // AddArmOverlay runs after the technique is appended and can override its hands with a pain hold.
         foreach (var (index, weight) in wanted)
-            if (weight > 0 && __instance.Library.Definitions[index].Id is (CombatAimId or CombatCarryId or PistolAimId or PistolCarryId)) return false;
+            if (weight > 0 && __instance.Library.Definitions[index].Id is (CombatAimId or CombatAimFbId or CombatCarryId or PistolAimId or PistolCarryId)) return false;
         return true;
     }
 
@@ -294,11 +297,41 @@ internal static class BolterCarryAnimation
                 float speed = tickSeconds > 0 ? travel.Length() / tickSeconds : 0f;
                 // Contact pushes move the body even when the shooter is standing still.
                 speed = MathF.Min(speed, new Vector2(hot.Velocity.X, hot.Velocity.Z).Length());
+                CombatGait? gait = null;
+                if (CanUseRifleGaits(cold))
+                {
+                    float angle = MathF.Atan2(travel.X, travel.Y) - hot.Yaw;
+                    gait = CombatGaits.GetValue(cold, static _ => new CombatGait());
+                    float threshold = gait.Direction < 0 ? 0.5f : 0.2f;
+                    if (speed < threshold)
+                    {
+                        gait.Direction = -1;
+                        gait.Speed = 0f;
+                    }
+                    else
+                    {
+                        const float sector = MathF.PI / 4f;
+                        // Keep the previous clip near sector boundaries as path steering fluctuates.
+                        if (gait.Direction < 0 || MathF.Abs(MathF.IEEERemainder(angle - gait.Direction * sector,
+                            2f * MathF.PI)) > sector * 0.6f)
+                            gait.Direction = ((int)MathF.Round(angle / sector) % 8 + 8) % 8;
+                        gait.Mode = cold.Crouched ? GaitMode.Crouch :
+                            speed <= hot.WalkSpeed + 1f ? GaitMode.Walk :
+                            GaitMode.Run;
+                        gait.Speed = speed;
+                    }
+                }
+                else
+                    CombatGaits.Remove(cold);
+
+                // The forward/back leg clips use the neutral frame, so they need the aim clip with a
+                // level pelvis; strafing and idle keep the original turned-pelvis aim pose.
+                bool levelPelvis = gait is { Direction: 0 or 4 };
                 string aimId = ItemCatalog.Weapon(cold.Fighter?.Crossbow?.Data.StringId)?.AimPose switch
                 {
                     "hip" => CombatCarryId,
                     "pistol" => PistolAimId,
-                    _ => CombatAimId
+                    _ => levelPelvis ? CombatAimFbId : CombatAimId
                 };
                 int aim = __instance.Library.IndexOfRecord(aimId);
                 if (aim >= 0 && (__instance.Rigs is null || cold.Appearance is { } look &&
@@ -307,30 +340,6 @@ internal static class BolterCarryAnimation
                     LasgunMod.SetRifleAim(world, id, slot, cold);
                     __result = __result with { Technique = aim, Progress = 0.5f, PlayRate = 1f, StumbleClip = -1 };
                 }
-
-                if (CanUseRifleGaits(cold))
-                {
-                    float angle = MathF.Atan2(travel.X, travel.Y) - hot.Yaw;
-                    var gait = CombatGaits.GetValue(cold, static _ => new CombatGait());
-                    float threshold = gait.Direction < 0 ? 0.5f : 0.2f;
-                    if (speed < threshold)
-                    {
-                        gait.Direction = -1;
-                        gait.Speed = 0f;
-                        return;
-                    }
-                    const float sector = MathF.PI / 4f;
-                    // Keep the previous clip near sector boundaries as path steering fluctuates.
-                    if (gait.Direction < 0 || MathF.Abs(MathF.IEEERemainder(angle - gait.Direction * sector,
-                        2f * MathF.PI)) > sector * 0.6f)
-                        gait.Direction = ((int)MathF.Round(angle / sector) % 8 + 8) % 8;
-                    gait.Mode = cold.Crouched ? GaitMode.Crouch :
-                        speed <= hot.WalkSpeed + 1f ? GaitMode.Walk :
-                        GaitMode.Run;
-                    gait.Speed = speed;
-                }
-                else
-                    CombatGaits.Remove(cold);
                 return;
             }
         }
@@ -370,7 +379,7 @@ internal static class BolterCarryAnimation
         List<(int Index, float Weight)> lower, List<(int Index, float Weight)> upper)
     {
         if (technique < 0 || upper.Count == 0 ||
-            library.Definitions[technique].Id is not (AnimationId or CombatAimId or PistolAimId)) return;
+            library.Definitions[technique].Id is not (AnimationId or CombatAimId or CombatAimFbId or PistolAimId)) return;
 
         // PickGait appends its default upper-body clips after the legs.
         lower.RemoveRange(lower.Count - upper.Count, upper.Count);
