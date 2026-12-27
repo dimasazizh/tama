@@ -89,7 +89,7 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         int technique, float speed, List<(int Index, float Weight)> lower, List<(int Index, float Weight)> upper,
         ref int legs, ref float legsShare)
     {
-        BolterCarryAnimation.ClearDefaultArmSwing(__instance.Library, technique, lower, upper);
+        BolterCarryAnimation.ClearDefaultArmSwing(__instance.Library, cold, technique, lower, upper);
         if (BolterCarryAnimation.CombatClip(cold) is { } clip &&
             __instance.Library.IndexOf(clip) is var gait && gait >= 0 &&
             (__instance.Rigs is null || __instance.Rigs.Plays(cold.Appearance!, clip)))

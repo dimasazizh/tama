@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Items;
 
@@ -41,13 +42,20 @@ internal static class CatalogAmmunition
             return true;
 
         ref var state = ref __instance._write[e.Source];
+        LoadIntoSlot(world, e.Source, cold, ref state, bow, w);
+        return false;
+    }
+
+    internal static int LoadIntoSlot(World world, int slot, CharacterCold cold, ref CombatSlot state,
+        CrossbowInstance bow, WeaponEntry w)
+    {
         string ammo = state.LoadedKind?.StringId ?? bow.Data.AmmoId;
         // Use the same main inventory and worn backpack searched by Ammunition.UseOne.
         int available = cold.Inventory?.Searched(false).Where(item => item.Record == ammo)
             .Sum(item => (int)item.Charges + (item.Quantity - 1) * Math.Max(1, (int)item.MaxCharges)) ?? 0;
         int rounds = Math.Min(w.MagazineCapacity, available / w.ChargesPerShot);
         int charges = rounds * w.ChargesPerShot;
-        var shooter = world.Characters.IdOf(e.Source);
+        var shooter = world.Characters.IdOf(slot);
         for (int i = 0; i < charges; i++)
         {
             if (!Ammunition.UseOne(cold.Inventory, ammo, out bool gone))
@@ -60,7 +68,7 @@ internal static class CatalogAmmunition
         state.Loaded = rounds;
         cold.CrossbowShots = rounds;
         if (rounds > 0 && w.ReloadSound is { Length: > 0 } sound)
-            context?.PostSound(sound, EffectAnchor.At(world.Characters.Previous[e.Source].Position));
-        return false;
+            context?.PostSound(sound, EffectAnchor.At(world.Characters.Previous[slot].Position));
+        return rounds;
     }
 }

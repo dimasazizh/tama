@@ -182,6 +182,7 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
     public void Initialize(ModContext context)
     {
         CatalogAmmunition.Install(context);
+        ManualReload.Install(context);
         WeaponIcons.Install(context);
         AmmoHud.Install(context);
         WeaponSounds.Install(context);

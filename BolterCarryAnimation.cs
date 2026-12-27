@@ -197,7 +197,8 @@ internal static class BolterCarryAnimation
         if (__instance.Characters.Cold(i) is not { } cold) return;
         var id = __instance.Characters.IdOf(i);
         ref readonly var hot = ref __instance.Characters.Previous[i];
-        if (!IsRifleRetreat(__instance, id, cold, hot) && !IsLowReadyTravel(__instance, id, cold, hot)) return;
+        if (!ManualReload.IsReloading(cold) &&
+            !IsRifleRetreat(__instance, id, cold, hot) && !IsLowReadyTravel(__instance, id, cold, hot)) return;
 
         s.WeaponDrawn = true;
         s.RangedDrawn = true;
@@ -278,11 +279,18 @@ internal static class BolterCarryAnimation
                 else LasgunMod.ClearRifleAim(id);
                 return;
             }
-            if (combat.RangedPoseOf(id, world.Tick, tickSeconds) is { Pose: RangedPose.Reload })
+            float? reloadProgress = combat.RangedPoseOf(id, world.Tick, tickSeconds) is { Pose: RangedPose.Reload } nativeReload
+                ? nativeReload.Progress
+                : ManualReload.ProgressOf(cold);
+            if (reloadProgress is { } progress)
             {
-                // The native combat view already selected the crossbow reload clip and its progress.
-                CombatGaits.Remove(cold);
+                // Keep directional leg animation running when reloading while moving.
+                UpdateGait(cold, hot, table.Previous[id.Slot].Position, tickSeconds, keepStanding: false);
                 LasgunMod.ClearRifleAim(id);
+                int reloadClip = ReloadClipOf(__instance.Library, cold);
+                if (reloadClip >= 0 && (__instance.Rigs is null || cold.Appearance is { } look &&
+                    __instance.Rigs.Plays(look, __instance.Library.Definitions[reloadClip].Name)))
+                    __result = __result with { Technique = reloadClip, Progress = progress, PlayRate = 1f, StumbleClip = -1 };
                 return;
             }
         }
@@ -292,37 +300,7 @@ internal static class BolterCarryAnimation
             var target = new CharacterId(state.TargetSlot, state.TargetGeneration);
             if (state.Ranged && table.TryResolveNext(target, out int slot) && table.Cold(slot)?.Medical is { Incapacitated: false })
             {
-                var step = hot.Position - table.Previous[id.Slot].Position;
-                var travel = new Vector2(step.X, step.Z);
-                float speed = tickSeconds > 0 ? travel.Length() / tickSeconds : 0f;
-                // Contact pushes move the body even when the shooter is standing still.
-                speed = MathF.Min(speed, new Vector2(hot.Velocity.X, hot.Velocity.Z).Length());
-                CombatGait? gait = null;
-                if (CanUseRifleGaits(cold))
-                {
-                    float angle = MathF.Atan2(travel.X, travel.Y) - hot.Yaw;
-                    gait = CombatGaits.GetValue(cold, static _ => new CombatGait());
-                    float threshold = gait.Direction < 0 ? 0.5f : 0.2f;
-                    if (speed < threshold)
-                    {
-                        gait.Direction = -1;
-                        gait.Speed = 0f;
-                    }
-                    else
-                    {
-                        const float sector = MathF.PI / 4f;
-                        // Keep the previous clip near sector boundaries as path steering fluctuates.
-                        if (gait.Direction < 0 || MathF.Abs(MathF.IEEERemainder(angle - gait.Direction * sector,
-                            2f * MathF.PI)) > sector * 0.6f)
-                            gait.Direction = ((int)MathF.Round(angle / sector) % 8 + 8) % 8;
-                        gait.Mode = cold.Crouched ? GaitMode.Crouch :
-                            speed <= hot.WalkSpeed + 1f ? GaitMode.Walk :
-                            GaitMode.Run;
-                        gait.Speed = speed;
-                    }
-                }
-                else
-                    CombatGaits.Remove(cold);
+                var gait = UpdateGait(cold, hot, table.Previous[id.Slot].Position, tickSeconds, keepStanding: true);
 
                 // The forward/back leg clips use the neutral frame, so they need the aim clip with a
                 // level pelvis; strafing and idle keep the original turned-pelvis aim pose.
@@ -375,11 +353,62 @@ internal static class BolterCarryAnimation
     internal static bool IsPistolCarry(AnimationLibrary library, int technique) =>
         technique >= 0 && library.Definitions[technique].Id == PistolCarryId;
 
-    internal static void ClearDefaultArmSwing(AnimationLibrary library, int technique,
+    private static CombatGait? UpdateGait(CharacterCold cold, in CharacterHot hot, Vector3 previousPos,
+        float tickSeconds, bool keepStanding)
+    {
+        var step = hot.Position - previousPos;
+        var travel = new Vector2(step.X, step.Z);
+        float speed = tickSeconds > 0 ? travel.Length() / tickSeconds : 0f;
+        // Contact pushes move the body even when the shooter is standing still.
+        speed = MathF.Min(speed, new Vector2(hot.Velocity.X, hot.Velocity.Z).Length());
+        if (!CanUseRifleGaits(cold))
+        {
+            CombatGaits.Remove(cold);
+            return null;
+        }
+
+        float angle = MathF.Atan2(travel.X, travel.Y) - hot.Yaw;
+        var gait = CombatGaits.GetValue(cold, static _ => new CombatGait());
+        float threshold = gait.Direction < 0 ? 0.5f : 0.2f;
+        if (speed < threshold)
+        {
+            if (!keepStanding)
+            {
+                CombatGaits.Remove(cold);
+                return null;
+            }
+            gait.Direction = -1;
+            gait.Speed = 0f;
+            return gait;
+        }
+
+        const float sector = MathF.PI / 4f;
+        // Keep the previous clip near sector boundaries as path steering fluctuates.
+        if (gait.Direction < 0 || MathF.Abs(MathF.IEEERemainder(angle - gait.Direction * sector,
+            2f * MathF.PI)) > sector * 0.6f)
+            gait.Direction = ((int)MathF.Round(angle / sector) % 8 + 8) % 8;
+        gait.Mode = cold.Crouched ? GaitMode.Crouch :
+            speed <= hot.WalkSpeed + 1f ? GaitMode.Walk :
+            GaitMode.Run;
+        gait.Speed = speed;
+        return gait;
+    }
+
+    private static int ReloadClipOf(AnimationLibrary library, CharacterCold cold)
+    {
+        if (cold.Fighter?.Crossbow is { Data.ReloadAnimId: { Length: > 0 } id } &&
+            library.IndexOfRecord(id) is >= 0 and var custom)
+            return custom;
+        return library.IndexOf(AnimationLibrary.RangedReloadRecord);
+    }
+
+    internal static void ClearDefaultArmSwing(AnimationLibrary library, CharacterCold cold, int technique,
         List<(int Index, float Weight)> lower, List<(int Index, float Weight)> upper)
     {
-        if (technique < 0 || upper.Count == 0 ||
-            library.Definitions[technique].Id is not (AnimationId or CombatAimId or CombatAimFbId or PistolAimId)) return;
+        if (technique < 0 || upper.Count == 0) return;
+        var def = library.Definitions[technique];
+        if (def.Id is not (AnimationId or CombatAimId or CombatAimFbId or PistolAimId) &&
+            !ManualReload.IsReloadClip(def, cold)) return;
 
         // PickGait appends its default upper-body clips after the legs.
         lower.RemoveRange(lower.Count - upper.Count, upper.Count);

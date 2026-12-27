@@ -16,6 +16,8 @@ internal static class AmmoHud
     {
         public WeaponEntry? Weapon;
         public int Reserve;
+        public bool Reloading;
+        public float ReloadProgress;
     }
 
     // Tie the counts to the published frame. The renderer never reads the simulation's live inventory.
@@ -41,7 +43,7 @@ internal static class AmmoHud
     }
 
     private const string DockId = "weapon-ammo";
-    private const float Width = 220f;
+    private const float Width = 256f;
     private const float Height = 74f;
     private static NativeHud? native;
     private static object? currentComposer, registeredDock, renderer;
@@ -140,6 +142,17 @@ internal static class AmmoHud
         var view = Readouts.GetOrCreateValue(s);
         view.Weapon = weapon;
         view.Reserve = 0;
+        view.Reloading = ManualReload.IsReloading(cold);
+        view.ReloadProgress = ManualReload.ProgressOf(cold) ?? 0f;
+        if (__instance.SystemOf<Meitou.Simulation.Combat.CombatSystem>() is { } combat)
+        {
+            var id = __instance.Characters.IdOf(i);
+            if (!view.Reloading && combat.RangedPoseOf(id, __instance.Tick, __instance.TickSeconds) is { Pose: Meitou.Simulation.Combat.RangedPose.Reload } pose)
+            {
+                view.Reloading = true;
+                view.ReloadProgress = pose.Progress;
+            }
+        }
         if (cold.Inventory == null) return;
         int Shots(string id)
         {
@@ -169,7 +182,18 @@ internal static class AmmoHud
             return;
         }
         Text(weapon.Name, 10, 6, 15);
-        Text($"{lead.CrossbowShots} / {view.Reserve}", 99, 35, 20);
+        bool canReload = !view.Reloading && view.Reserve > 0 && lead.CrossbowShots < weapon.MagazineCapacity;
+        string reloadTooltip = view.Reloading ? "Reloading..."
+            : lead.CrossbowShots >= weapon.MagazineCapacity ? "Magazine full"
+            : view.Reserve <= 0 ? "No reserve ammo"
+            : "Reload";
+        var reloadButton = new UiRect(card.X + 8 * scale, card.Y + 30 * scale, 30 * scale, 30 * scale);
+        if (canvas.Button("manual-reload", reloadButton, "R", selected: view.Reloading, disabled: !canReload, tooltip: reloadTooltip)
+            && canReload)
+        {
+            frame.Enqueue(new ManualReloadCommand(lead.Id) { Tick = frame.Snapshot.Tick });
+        }
+        Text($"{lead.CrossbowShots} / {view.Reserve}", 135, 35, 20);
 
         var textures = hud.Textures.GetValue(player);
         if (textures == null) return;
@@ -177,7 +201,7 @@ internal static class AmmoHud
         if (hud.Sample.Invoke(textures, [key]) is not ITuple sample) return;
         int width = (int)sample[1]!, height = (int)sample[2]!;
         float fit = Math.Min(80f / width, 39f / height);
-        var icon = new UiRect(card.X + (50 - width * fit / 2) * scale, card.Y + (48 - height * fit / 2) * scale,
+        var icon = new UiRect(card.X + (86 - width * fit / 2) * scale, card.Y + (48 - height * fit / 2) * scale,
             width * fit * scale, height * fit * scale);
         InvokeOptional(hud.Image, renderer, sample[0], icon, new Vector4(0, 0, 1, 1), 0f, Vector4.One, false);
     }
