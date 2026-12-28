@@ -47,6 +47,7 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         public Vector3 Point { get; } = point;
         public bool Started { get; set; }
         public int PathRetries { get; set; }
+        public Vector2 LastRequestPosition { get; set; }
     }
 
     public static void Install(ModContext context)
@@ -256,6 +257,9 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
             if (state.TargetSlot != move.Target.Slot || state.TargetGeneration != move.Target.Generation ||
                 !CanReposition(table, id, move.Target, out int slot))
             {
+                // A shot can down the opponent before the shooter reaches the clicked point.
+                if (!ValidTarget(table, move.Target) && CanMove(table, id, out int shooter))
+                    FinishAsMove(world, shooter, move.Point);
                 ended.Add(id);
                 continue;
             }
@@ -273,21 +277,35 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
                 ended.Add(id);
                 continue;
             }
-            bool stoppedShort = noPath && !atDestination;
-            bool retry = move.Started && (cold.PathFailed || stoppedShort) && move.PathRetries < 2;
+            // Combat can clear or replace a path between shots. Keep an outstanding
+            // request for our destination, even if the previous search failed.
+            bool replaced = next.Goal != destination;
+            bool retry = move.Started && noPath && !replaced;
             if (retry && next.TaskTime > 0)
                 next.TaskTime -= world.StepSeconds(slot);
 
-            if (!move.Started || retry && next.TaskTime <= 0)
+            if (!move.Started || replaced || retry && next.TaskTime <= 0)
             {
-                if (move.Started) move.PathRetries++;
+                if (move.Started)
+                {
+                    if (Vector2.DistanceSquared(position, move.LastRequestPosition) >=
+                        MovementSystem.FinalArrive * MovementSystem.FinalArrive)
+                        move.PathRetries = 0;
+                    else if (move.PathRetries >= 2)
+                    {
+                        // Let the native move order handle blocked or unreachable goals.
+                        // Release the pursuit override even if the order is refused.
+                        ended.Add(id);
+                        FinishAsMove(world, slot, move.Point);
+                        continue;
+                    }
+                    else
+                        move.PathRetries++;
+                }
                 DropPath(ref next, cold);
-                next.Goal = destination;
-                cold.GoalHeight = move.Point.Y;
-                cold.GoalHeightAt = next.Goal;
-                cold.ArriveWithin = 0;
+                MovementSystem.AimAt(table, slot, move.Point, next.Mode);
                 cold.PathFailed = false;
-                next.Flags |= (ushort)MoveFlags.NeedPath;
+                move.LastRequestPosition = position;
                 move.Started = true;
             }
 
@@ -304,11 +322,22 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
     }
 
     private static bool CanReposition(CharacterTable table, CharacterId id, CharacterId target, out int slot) =>
+        CanMove(table, id, out slot) && table.Cold(slot)!.InCombat && ValidTarget(table, target);
+
+    private static bool CanMove(CharacterTable table, CharacterId id, out int slot) =>
         table.TryResolveNext(id, out slot) && table.Next[slot].Task == (byte)CharacterTask.Attack &&
-        table.Cold(slot) is { IsPlayer: true, InCombat: true, InSomething: HeldState.None,
-            Bashing: null, CarriedBy.IsNone: true, Aboard: null, Medical.Incapacitated: false } &&
+        table.Cold(slot) is { IsPlayer: true, InSomething: HeldState.None,
+            Bashing: null, CarriedBy.IsNone: true, Aboard: null, Medical.Incapacitated: false };
+
+    private static bool ValidTarget(CharacterTable table, CharacterId target) =>
         table.TryResolveNext(target, out int enemy) &&
         table.Cold(enemy) is { Medical.Incapacitated: false, CarriedBy.IsNone: true, IsImprisoned: false };
+
+    private static void FinishAsMove(World world, int slot, Vector3 point)
+    {
+        world.Characters.Cold(slot)!.FaceSlot = -1;
+        world.SystemOf<MovementSystem>()?.GiveMove(world, slot, point, queued: false);
+    }
 
     private void Cancel(World world, CharacterId id)
     {
@@ -365,6 +394,8 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
             hasher.Add(move.Point);
             hasher.Add(move.Started);
             hasher.Add(move.PathRetries);
+            hasher.Add(move.LastRequestPosition.X);
+            hasher.Add(move.LastRequestPosition.Y);
         }
     }
 }
