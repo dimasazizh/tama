@@ -34,6 +34,8 @@ internal static class BolterCarryAnimation
     private const string CombatAimId = "25-TAMA.mod";
     private const string CombatAimFbId = "59-TAMA.mod";
     private const string CombatCarryId = "24-TAMA.mod";
+    private const string ReloadRecordId = "60-TAMA.mod";
+    internal static string ReloadAnimationId => ReloadRecordId;
     internal const string CombatCarryClip = "tama_stand_idle_loop";
     private const double CombatCarrySeconds = 299.0 / 30.0;
     internal static bool IsCarryClip(string name) => name is ClipName or CombatCarryClip;
@@ -60,6 +62,7 @@ internal static class BolterCarryAnimation
 
     public static void Register(ModDataContext data)
     {
+        RegisterReload(data);
         bool hasCombatGaits = RegisterCombatGaits(data);
         if (!File.Exists(Path.Combine(data.Folder, Skeleton))) return;
 
@@ -89,6 +92,22 @@ internal static class BolterCarryAnimation
                 edit.References["animation files"].Add(new(PistolFileId, 0, 0, 0));
             }
         }
+    }
+
+    private static void RegisterReload(ModDataContext data)
+    {
+        // Keep the stock reload clip but play it on the upper body only, so the directional leg gaits keep
+        // running underneath it and movement is not disabled. Mod crossbows point their "reload anim" here
+        // instead of changing the base "reload 1 phase" record used by every vanilla crossbow.
+        var reload = data.Add(ReloadRecordId, FcsRecordType.Animation, "TAMA Rifle Reload");
+        reload.Ints["category"] = AnimationLibrary.RangedCategory;
+        reload.Strings["anim name"] = "reload 1";
+        reload.Strings["layer"] = "upper";
+        reload.Bools["delete below waist"] = true;
+        reload.Bools["override L arm"] = true;
+        reload.Bools["override R arm"] = true;
+        reload.Bools["uses left arm"] = true;
+        reload.Bools["uses right arm"] = true;
     }
 
     private static bool RegisterCombatGaits(ModDataContext data)

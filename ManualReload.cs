@@ -119,7 +119,9 @@ internal static class ManualReload
         if (slot < 0 || slot >= __instance._read.Length || slot >= table.HighWater) return;
         if (table.Cold(slot) is not { } cold || !CanReload(cold, out var bow, out _)) return;
 
-        ref readonly var live = ref __instance._write[slot];
+        // Match CombatSystem.Disengage: inputs can arrive between Schedule and the slow-world swap.
+        bool between = __instance._scheduledTick == world.Tick && __instance._swappedTick != world.Tick;
+        ref readonly var live = ref (between ? ref __instance._write[slot] : ref __instance._read[slot]);
         if (live.RangedState != (byte)RangedStates.Reloading || live.ReloadLeft <= 0 || live.ReloadTime <= 0) return;
 
         var id = table.IdOf(slot);
@@ -188,6 +190,13 @@ internal static class ManualReload
                     continue;
                 }
 
+                // CombatSystem.Reload finished (or cleared the reload) this tick and already applied its shot load.
+                if (state.Left > 0f && slotState.ReloadLeft <= 0f)
+                {
+                    Finished.Add(id);
+                    continue;
+                }
+
                 float dt = world.StepSeconds(slot);
                 state.Left -= dt;
                 slotState.ReloadTime = state.Time;
@@ -197,6 +206,8 @@ internal static class ManualReload
 
                 slotState.ReloadLeft = 0f;
                 slotState.ReloadTime = 0f;
+                if (slotState.RangedState == (byte)RangedStates.Reloading)
+                    slotState.RangedState = (byte)RangedStates.Aiming;
                 slotState.Steady = RangedFormulas.SteadyAim;
                 if (bow.Data.Ammo is not null)
                 {

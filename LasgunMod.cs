@@ -174,7 +174,6 @@ public sealed partial class LasgunMod : IMod, IModDataPhase
 
     public void EditData(ModDataContext data)
     {
-        CombatMovement.ConfigureShotAnimations(data);
         BolterCarryAnimation.Register(data);
         ItemCatalog.Data.Register(data);
     }

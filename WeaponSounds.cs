@@ -1,11 +1,8 @@
-using System.Numerics;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Meitou.Data.Audio;
 using Meitou.Game.Audio;
 using Meitou.Modding;
-using Meitou.Simulation;
-using Meitou.Simulation.Combat;
 
 namespace TAMA;
 
@@ -13,28 +10,38 @@ internal static class WeaponSounds
 {
     private static readonly Dictionary<string, string[]> Weapons = ItemCatalog.Data.Weapons
         .ToDictionary(pair => pair.Key, pair => pair.Value.FiringSounds);
+    private static readonly string[] AllSounds = Weapons.Values.SelectMany(files => files)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     private static HashSet<string> firingPaths = new(StringComparer.OrdinalIgnoreCase);
-    private static ModContext? context;
 
     internal static void Install(ModContext mod)
     {
-        context = mod;
-        firingPaths = Weapons.Values.SelectMany(files => files)
+        firingPaths = AllSounds
             .Select(path => Path.GetFullPath(Path.Combine(mod.Folder, path)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(CombatSystem), "Sound"),
-            prefix: new HarmonyMethod(typeof(WeaponSounds), nameof(PlayShot)));
-        SafePatch.Apply(mod.Harmony, AccessTools.Method(typeof(WwisePlayer), "PlayLoose"),
-            transpiler: new HarmonyMethod(typeof(WeaponSounds), nameof(PitchLooseVoice)));
+        // Official Meitou shot sound hook: the host preloads the files and plays the chosen WAV itself.
+        mod.AddShotSound(ChooseShot, AllSounds);
+        try
+        {
+            var playLoose = AccessTools.Method(typeof(WwisePlayer), "PlayLoose", [
+                typeof(string), typeof(WwisePcm), typeof(ulong), typeof(float), typeof(bool), typeof(uint)
+            ]);
+            SafePatch.Apply(mod.Harmony, playLoose,
+                transpiler: new HarmonyMethod(typeof(WeaponSounds), nameof(PitchLooseVoice)));
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"TAMA: skipped shot pitch variation: {error.Message}");
+        }
     }
 
-    private static bool PlayShot(World __0, SoundKind __1, int __2, Vector3 __4)
+    private static ShotSoundChoice ChooseShot(ShotSound shot, ShotSoundChoice choice)
     {
-        if (__1 != SoundKind.Shot || __0.Characters.Cold(__2)?.Fighter?.Crossbow?.Data.StringId is not { } id ||
-            !Weapons.TryGetValue(id, out var files) || files.Length == 0) return true;
+        if (shot.Weapon is not { } id || !Weapons.TryGetValue(id, out var files) || files.Length == 0)
+            return choice;
 
         string file = files[Random.Shared.Next(files.Length)];
-        return context?.PostSound(file, EffectAnchor.At(__4)) != true;
+        return ShotSoundChoice.Play(file);
     }
 
     private static IEnumerable<CodeInstruction> PitchLooseVoice(IEnumerable<CodeInstruction> source)
@@ -59,14 +66,21 @@ internal static class WeaponSounds
 
     private static WwiseNodeBase WithShotPitch(WwiseNodeBase node, string path)
     {
-        if (!firingPaths.Contains(path)) return node;
-
-        int cents = (Random.Shared.Next(3) - 1) * ItemCatalog.Data.Effects.PitchVariationCents;
-        if (cents == 0) return node;
-        var values = new Dictionary<byte, uint>(node.Properties.Values)
+        try
         {
-            [WwisePropertyId.Pitch] = BitConverter.SingleToUInt32Bits(cents)
-        };
-        return node with { Properties = node.Properties with { Values = values } };
+            if (!firingPaths.Contains(path) || node.Properties?.Values is not { } current) return node;
+
+            int cents = (Random.Shared.Next(3) - 1) * ItemCatalog.Data.Effects.PitchVariationCents;
+            if (cents == 0) return node;
+            var values = new Dictionary<byte, uint>(current)
+            {
+                [WwisePropertyId.Pitch] = BitConverter.SingleToUInt32Bits(cents)
+            };
+            return node with { Properties = node.Properties with { Values = values } };
+        }
+        catch
+        {
+            return node;
+        }
     }
 }

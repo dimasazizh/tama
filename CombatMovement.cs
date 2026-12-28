@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
-using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Game;
 using Meitou.Game.Host;
@@ -74,15 +73,6 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
     {
         if (cold.InCombat && BolterCarryAnimation.IsAttackingWithRifle(cold, n))
             s.Desired = MathF.Min(s.Desired, n.WalkSpeed * 1.35f);
-    }
-
-    internal static void ConfigureShotAnimations(ModDataContext data)
-    {
-        foreach (var record in data.Data.OfType(FcsRecordType.Animation))
-        {
-            if (record.Name is AnimationLibrary.RangedAimRecord or AnimationLibrary.RangedReloadRecord)
-                data.Edit(record.StringId).Strings["layer"] = "upper";
-        }
     }
 
     private static void UseRifleTravelGait(AnimationSystem __instance, CharacterCold cold, in AnimationStance stance,

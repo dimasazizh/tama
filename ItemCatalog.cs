@@ -71,6 +71,7 @@ internal sealed record ItemCatalog(EffectSettings Effects, Dictionary<string, We
             item.Filenames["mesh"] = w.Mesh;
             item.Ints["slot"] = data.Data.Find("66534-Newwworld.mod")?.GetInt("slot", 0) ?? 0;
             item.References["ammo"] = [new(w.Ammo, 0, 0, 0)];
+            item.References["reload anim"] = [new(BolterCarryAnimation.ReloadAnimationId, 0, 0, 0)];
             if (w.AlternateAmmo != null)
                 foreach (var alternate in w.AlternateAmmo)
                 {
