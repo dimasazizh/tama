@@ -230,8 +230,8 @@ internal static class BolterCarryAnimation
         hot.Task == (byte)CharacterTask.GoTo && !cold.Crouched &&
         CanUseRifleGaits(cold) && CombatMovement.IsRetreating(world, id);
 
-    private static bool IsBolterMovingWithRifle(CharacterCold cold, in CharacterHot hot) =>
-        cold.Fighter?.Crossbow?.Data.StringId == RifleItems.BolterId && RifleInHands(cold) &&
+    private static bool IsModRifleMoving(CharacterCold cold, in CharacterHot hot) =>
+        HasModRifle(cold) && RifleInHands(cold) &&
         CanUseRifleGaits(cold) && !cold.Crouched &&
         new Vector2(hot.Velocity.X, hot.Velocity.Z).LengthSquared() >=
         AnimationSystem.MovingSpeed * AnimationSystem.MovingSpeed;
@@ -340,11 +340,11 @@ internal static class BolterCarryAnimation
                 return;
             }
         }
-        bool bolterMoving = IsBolterMovingWithRifle(cold, hot);
-        var pose = bolterMoving ? combat?.RangedPoseOf(id, world.Tick, world.TickSeconds) : null;
+        bool rifleMoving = IsModRifleMoving(cold, hot);
+        var pose = rifleMoving ? combat?.RangedPoseOf(id, world.Tick, world.TickSeconds) : null;
         CombatGaits.Remove(cold);
         bool retreat = IsRifleRetreat(world, id, cold, hot);
-        bool bolterCarry = retreat || (bolterMoving && pose is null);
+        bool bolterCarry = retreat || (rifleMoving && pose is null);
         if (!bolterCarry && !IsLowReadyTravel(world, id, cold, hot)) return;
         if (__result.StumbleClip >= 0)
         {

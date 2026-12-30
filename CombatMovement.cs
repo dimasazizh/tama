@@ -43,7 +43,7 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
 
     private sealed class Reposition(CharacterId target, Vector3 point)
     {
-        public CharacterId Target { get; } = target;
+        public CharacterId Target { get; set; } = target;
         public Vector3 Point { get; } = point;
         public bool Started { get; set; }
         public int PathRetries { get; set; }
@@ -212,11 +212,10 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         for (int i = 0; i < fighters.Count; i++)
         {
             var id = fighters[i];
-            if (!movement.moves.TryGetValue(id, out var current) ||
-                current.Target != targets[i] || current.Point != points[i])
-            {
+            if (!movement.moves.TryGetValue(id, out var current) || current.Point != points[i])
                 movement.moves[id] = new Reposition(targets[i], points[i]);
-            }
+            else
+                current.Target = targets[i];
         }
 
         var forwarded = ordinary.Count == 0 ? null : order with { Characters = ordinary };
@@ -253,18 +252,16 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         ended.Clear();
         foreach (var (id, move) in moves)
         {
-            var state = combat.StateOf(id);
-            if (state.TargetSlot != move.Target.Slot || state.TargetGeneration != move.Target.Generation ||
-                !CanReposition(table, id, move.Target, out int slot))
+            if (!table.TryResolveNext(id, out int slot) || table.Cold(slot) is not { } cold)
             {
-                // A shot can down the opponent before the shooter reaches the clicked point.
-                if (!ValidTarget(table, move.Target) && CanMove(table, id, out int shooter))
-                    FinishAsMove(world, shooter, move.Point);
                 ended.Add(id);
                 continue;
             }
 
-            var cold = table.Cold(slot)!;
+            var state = combat.StateOf(id);
+            var currentTarget = new CharacterId(state.TargetSlot, state.TargetGeneration);
+            if (ValidTarget(table, currentTarget)) move.Target = currentTarget;
+
             ref var next = ref table.Next[slot];
             var destination = new Vector2(move.Point.X, move.Point.Z);
             var position = new Vector2(next.Position.X, next.Position.Z);
@@ -274,6 +271,17 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
                 MathF.Abs(next.Position.Y - move.Point.Y) <= MovementSystem.ArriveRadius;
             if (move.Started && noPath && atDestination)
             {
+                ended.Add(id);
+                continue;
+            }
+
+            if (!CanReposition(table, slot, cold, move.Target))
+            {
+                // A shot can down the opponent, a new opponent can take over, or the
+                // character can leave the attack task before it reaches the point. Keep
+                // the player's move order by handing the remaining walk to the native move.
+                if (CanTakeMove(cold))
+                    FinishAsMove(world, slot, move.Point);
                 ended.Add(id);
                 continue;
             }
@@ -296,7 +304,8 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
                         // Let the native move order handle blocked or unreachable goals.
                         // Release the pursuit override even if the order is refused.
                         ended.Add(id);
-                        FinishAsMove(world, slot, move.Point);
+                        if (CanTakeMove(cold))
+                            FinishAsMove(world, slot, move.Point);
                         continue;
                     }
                     else
@@ -310,7 +319,7 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
             }
 
             cold.FaceSlot = move.Target.Slot;
-            cold.CombatRunning = cold.Fighter?.Crossbow?.Data.StringId == RifleItems.BolterId &&
+            cold.CombatRunning = BolterCarryAnimation.HasModRifle(cold) &&
                                  BolterCarryAnimation.RifleInHands(cold);
             if (cold.Steer is { } steer) steer.Active = false;
             var facing = table.Previous[move.Target.Slot].Position - next.Position;
@@ -322,12 +331,16 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
     }
 
     private static bool CanReposition(CharacterTable table, CharacterId id, CharacterId target, out int slot) =>
-        CanMove(table, id, out slot) && table.Cold(slot)!.InCombat && ValidTarget(table, target);
+        table.TryResolveNext(id, out slot) && table.Cold(slot) is { } cold && CanReposition(table, slot, cold, target);
 
-    private static bool CanMove(CharacterTable table, CharacterId id, out int slot) =>
-        table.TryResolveNext(id, out slot) && table.Next[slot].Task == (byte)CharacterTask.Attack &&
-        table.Cold(slot) is { IsPlayer: true, InSomething: HeldState.None,
-            Bashing: null, CarriedBy.IsNone: true, Aboard: null, Medical.Incapacitated: false };
+    private static bool CanReposition(CharacterTable table, int slot, CharacterCold cold, CharacterId target) =>
+        table.Next[slot].Task == (byte)CharacterTask.Attack &&
+        cold is { IsPlayer: true, InSomething: HeldState.None,
+            Bashing: null, CarriedBy.IsNone: true, Aboard: null, Medical.Incapacitated: false } &&
+        cold.InCombat && ValidTarget(table, target);
+
+    private static bool CanTakeMove(CharacterCold cold) =>
+        cold is { IsPlayer: true, Medical.Incapacitated: false, CarriedBy.IsNone: true, Aboard: null };
 
     private static bool ValidTarget(CharacterTable table, CharacterId target) =>
         table.TryResolveNext(target, out int enemy) &&
@@ -341,7 +354,7 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
 
     private void Cancel(World world, CharacterId id)
     {
-        if (!moves.Remove(id, out var move) ||
+        if (!moves.Remove(id) ||
             !world.Characters.TryResolveNext(id, out int slot) ||
             world.Characters.Cold(slot) is not { } cold)
         {
@@ -349,12 +362,9 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         }
 
         ref var next = ref world.Characters.Next[slot];
+        cold.FaceSlot = -1;
         if (next.Task == (byte)CharacterTask.Attack)
-        {
-            cold.FaceSlot = -1;
-            if (!move.Started || next.Goal == new Vector2(move.Point.X, move.Point.Z))
-                DropPath(ref next, cold);
-        }
+            cold.CombatRunning = false;
     }
 
     private static void DropPath(ref CharacterHot next, CharacterCold cold)
@@ -372,10 +382,10 @@ internal sealed class CombatMovement : ITickSystem, IStateHashed
         ref Vector2? __result)
     {
         // Combat running normally disables target-facing path movement. For an explicit
-        // Bolter reposition, keep the path direction independent of the aim direction.
+        // mod rifle reposition, keep the path direction independent of the aim direction.
         int target = cold.FaceSlot;
         if (__result.HasValue || !cold.CombatRunning || !cold.InCombat ||
-            n.Task != (byte)CharacterTask.Attack || cold.Fighter?.Crossbow?.Data.StringId != RifleItems.BolterId ||
+            n.Task != (byte)CharacterTask.Attack || !BolterCarryAnimation.HasModRifle(cold) ||
             !BolterCarryAnimation.RifleInHands(cold) || (uint)target >= (uint)prev.Length || !prev[target].Alive)
             return;
 
